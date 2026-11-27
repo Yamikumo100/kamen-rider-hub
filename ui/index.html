@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kamen Rider Hub</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><img src="logo.svg" alt="">Kamen Rider Hub</div>
+    <nav>
+      <button data-view="home" class="active">Home</button>
+      <button data-view="watchlist">My List</button>
+      <button data-view="server">My Server</button>
+      <button data-view="history">History</button>
+      <button data-view="services">Services</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <form id="search-form" autocomplete="off">
+        <input id="search" type="search" placeholder="Search movies & shows across all your services…  ( / )">
+      </form>
+    </header>
+    <div id="offline-banner" class="offline-banner hidden">
+      <b>You're offline.</b> Your own server still works and everything on it plays as normal.
+      Searching streaming services, Trending and new recommendations come back when you reconnect.
+    </div>
+    <section id="view"></section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="player" class="player hidden">
+    <video id="video" playsinline></video>
+    <div id="subs-layer" class="subs-layer"></div>
+    <div id="p-spinner" class="p-spinner hidden"></div>
+    <div id="p-flash" class="p-flash"></div>
+    <div id="player-msg" class="player-msg"></div>
+
+    <div class="p-ui">
+      <div class="p-top">
+        <button class="p-btn" data-p="back" title="Back (Esc)"></button>
+      </div>
+      <div class="p-bottom">
+        <div class="p-timeline">
+          <div class="p-progress" id="p-progress">
+            <div class="p-rail"><div class="p-buffer" id="p-buffer"></div><div class="p-played" id="p-played"></div></div>
+            <div class="p-knob" id="p-knob"></div>
+            <div class="p-hover-time" id="p-hover-time"></div>
+          </div>
+          <span class="p-remaining" id="p-remaining">0:00</span>
+        </div>
+        <div class="p-controls">
+          <div class="p-left">
+            <button class="p-btn" data-p="play" title="Play (Space)"></button>
+            <button class="p-btn" data-p="back10" title="Back 10 seconds (←)"></button>
+            <button class="p-btn" data-p="fwd10" title="Forward 10 seconds (→)"></button>
+            <div class="p-volume">
+              <button class="p-btn" data-p="mute" title="Mute (M)"></button>
+              <input id="p-vol" type="range" min="0" max="1" step="0.02" value="1" aria-label="Volume">
+            </div>
+          </div>
+          <div class="p-title" id="p-title"></div>
+          <div class="p-right">
+            <button class="p-btn hidden" data-p="next" title="Next episode (N)"></button>
+            <button class="p-btn" data-p="subs" title="Audio & subtitles"></button>
+            <button class="p-btn" data-p="speed" title="Playback speed"></button>
+            <button class="p-btn" data-p="fullscreen" title="Full screen (F)"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-panel p-panel-wide hidden" id="p-subs-panel">
+      <div class="p-cols">
+        <div><h4>Audio</h4><ul id="p-audio-list"></ul></div>
+        <div><h4>Subtitles</h4><ul id="p-subs-list"></ul></div>
+      </div>
+      <a id="player-web" class="p-panel-foot" href="#">Open in Jellyfin web</a>
+    </div>
+    <div class="p-panel hidden" id="p-speed-panel">
+      <h4>Playback speed</h4>
+      <ul id="p-speed-list"></ul>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+  <script src="history.js"></script>
+  <script src="settings.js"></script>
+  <script src="player.js"></script>
+  <script src="tv.js"></script>
+  <script src="phone.js"></script>
+  <script src="youtube.js"></script>
+</body>
+</html>

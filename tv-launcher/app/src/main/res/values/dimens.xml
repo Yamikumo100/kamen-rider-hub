@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tile sizes (a 1080p Google TV is roughly 960 x 540 dp). -->
+    <dimen name="app_tile_w">160dp</dimen>
+    <dimen name="app_tile_h">90dp</dimen>
+    <dimen name="input_tile_w">152dp</dimen>
+    <dimen name="input_tile_h">86dp</dimen>
+    <dimen name="grid_tile_w">128dp</dimen>
+    <dimen name="grid_tile_h">72dp</dimen>
+    <dimen name="tile_corner">14dp</dimen>
+    <dimen name="focus_ring">3dp</dimen>
+    <dimen name="header_button">48dp</dimen>
+</resources>

@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+
+# Android / Gradle build output
+.gradle/
+build/
+*.apk
+*.aab
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# Machine-specific and secret: SDK path, the laptop's addresses and the access key
+local.properties
+
+# Claude Code's per-machine settings
+.claude/settings.local.json
+
+# Official artwork (Toei / Nintendo). Kept on this computer, not published:
+ui/posters/
+ui/logo.svg
+android-phone/app/src/main/assets/logo.svg
+tv-launcher/app/src/main/res/drawable-nodpi/logo.png
+tv-launcher/app/src/main/res/drawable-nodpi/banner_*.png
+android-phone/app/src/main/res/mipmap-*/ic_launcher*.png
+
+# Editor / OS clutter
+.DS_Store
+*.swp
+*~
+*.bak
