@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="true"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingStart="40dp"
+    android:paddingTop="28dp"
+    android:paddingEnd="40dp"
+    android:paddingBottom="16dp">
+
+    <!-- Bold black title with a white outline (OutlineTextView.kt) -->
+    <com.myhome.tvlauncher.OutlineTextView
+        android:fontFamily="sans-serif"
+        android:textStyle="bold"
+        style="@style/PageTitle"
+        android:layout_marginBottom="8dp"
+        android:elevation="2dp"
+        android:text="@string/all_apps_title" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/grid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp" />
+</LinearLayout>

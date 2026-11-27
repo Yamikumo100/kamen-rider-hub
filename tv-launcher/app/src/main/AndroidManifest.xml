@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <!-- A launcher needs to see every installed app. This is fine for a sideloaded APK. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Media Hub loads from the laptop on your Wi-Fi (plain http inside your home network). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Quick settings shows whether Wi-Fi is connected and Bluetooth is on -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <!-- Our own Wi-Fi and Bluetooth panels (Android asks you before allowing these) -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+
+    <application
+        android:allowBackup="false"
+        android:banner="@drawable/ic_banner"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.TvLauncher"
+        android:usesCleartextTraffic="true">
+
+        <!-- HOME + DEFAULT is what lets this act as the TV's home screen.
+             LEANBACK_LAUNCHER also lists it in the stock launcher so you can test it first. -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:stateNotNeeded="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Media Hub, full screen (opened from its tile on the home row) -->
+        <activity
+            android:name=".MediaHubActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:screenOrientation="landscape" />
+
+        <!-- Our own Sources menu (the remote's Sources button), in its own task so whatever you were
+             watching stays on screen behind it -->
+        <activity
+            android:name=".SourcesActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:screenOrientation="landscape"
+            android:taskAffinity="com.myhome.tvlauncher.sources"
+            android:theme="@style/Theme.Sources" />
+
+        <!-- Quick settings (the remote's profile button), the same kind of panel -->
+        <activity
+            android:name=".QuickSettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:screenOrientation="landscape"
+            android:taskAffinity="com.myhome.tvlauncher.quicksettings"
+            android:theme="@style/Theme.Sources" />
+
+        <!-- Wi-Fi and Bluetooth panels from Quick settings (instead of the TV's Settings) -->
+        <activity
+            android:name=".WifiPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:taskAffinity="com.myhome.tvlauncher.quicksettings"
+            android:theme="@style/Theme.Sources" />
+        <activity
+            android:name=".BluetoothPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:taskAffinity="com.myhome.tvlauncher.quicksettings"
+            android:theme="@style/Theme.Sources" />
+
+        <activity
+            android:name=".AllAppsActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <!-- Catches the Home button, which Google TV otherwise sends to Google's own launcher. -->
+        <service
+            android:name=".HomeKeyService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/home_key_service" />
+        </service>
+    </application>
+</manifest>

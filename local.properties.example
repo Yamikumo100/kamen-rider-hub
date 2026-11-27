@@ -1,0 +1,7 @@
+# Copy this into android-phone/local.properties and tv-launcher/local.properties
+# (those files are never committed). Android Studio adds sdk.dir by itself.
+sdk.dir=/home/YOU/Android/Sdk
+# Where the laptop running tv_server.py can be reached, tried in order (comma-separated)
+mediahub.addresses=192.168.1.101,my-laptop.local
+# The access key: the contents of ~/.config/mediahub/tv-token on the laptop
+mediahub.token=PASTE_THE_KEY_HERE
