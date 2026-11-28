@@ -92,6 +92,23 @@ def artwork(path):
     return None
 
 
+def set_icon(window):
+    """The window's (and taskbar's) icon: icon.ico made from the logo, which isn't in the build either."""
+    if not hub_core.IS_WINDOWS or artwork("icon.ico") is None:
+        return
+    try:
+        import clr
+        clr.AddReference("System.Drawing")
+        from System import Action
+        from System.Drawing import Icon
+        form = window.native                               # (the Windows Forms window pywebview made)
+        icon = Icon(os.path.join(ART_DIR, "icon.ico"))
+        form.Invoke(Action(lambda: setattr(form, "Icon", icon)))
+        print("icon set", flush=True)
+    except Exception as exc:
+        print("could not set the icon:", exc, flush=True)
+
+
 def serve_ui():
     server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(UiFiles, directory=UI_DIR))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -246,6 +263,7 @@ def main():
     window.events.restored += restored
     window.events.closing += closing
     window.events.loaded += lambda *_: print("window loaded", flush=True)
+    window.events.shown += lambda *_: threading.Thread(target=set_icon, args=(window,), daemon=True).start()
 
     # Test mode: MEDIAHUB_CLOSE_AFTER=<seconds> closes the window after that long
     if os.environ.get("MEDIAHUB_CLOSE_AFTER"):
