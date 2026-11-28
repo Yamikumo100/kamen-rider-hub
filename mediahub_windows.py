@@ -22,7 +22,12 @@ APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__fi
 sys.path.insert(0, APP_DIR)
 import hub_core  # noqa: E402
 
-import webview  # noqa: E402  (pywebview)
+try:
+    import webview  # noqa: E402  (pywebview)
+    IMPORT_ERROR = None
+except Exception:  # (reported by run(), which can show it)
+    import traceback
+    webview, IMPORT_ERROR = None, traceback.format_exc()
 
 UI_DIR = os.path.join(APP_DIR, "ui")
 
@@ -191,6 +196,7 @@ def main():
     window.events.maximized += maximized
     window.events.restored += restored
     window.events.closing += closing
+    window.events.loaded += lambda *_: print("window loaded", flush=True)
 
     # Test mode: MEDIAHUB_CLOSE_AFTER=<seconds> closes the window after that long
     if os.environ.get("MEDIAHUB_CLOSE_AFTER"):
@@ -200,5 +206,33 @@ def main():
                   storage_path=os.path.join(hub_core.CONFIG_DIR, "webview"))
 
 
+def run():
+    """Start the app; any error goes to a log file and a message box (the .exe has no console)."""
+    log_path = os.path.join(hub_core.CONFIG_DIR, "kamenriderhub.log")
+    try:
+        os.makedirs(hub_core.CONFIG_DIR, exist_ok=True)
+        if sys.stdout is None or getattr(sys, "frozen", False):
+            log = open(log_path, "w", encoding="utf-8", buffering=1)
+            sys.stdout = sys.stderr = log
+    except OSError:
+        pass
+    print("Kamen Rider Hub for Windows starting; python", sys.version.split()[0],
+          "pywebview", getattr(webview, "__version__", "?"), flush=True)
+    try:
+        if IMPORT_ERROR:
+            raise RuntimeError("pywebview didn't load:\n" + IMPORT_ERROR)
+        main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        sys.stdout.flush()
+        if hub_core.IS_WINDOWS and not os.environ.get("MEDIAHUB_NO_DIALOG"):
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(
+                None, f"Kamen Rider Hub couldn't start.\n\nThe details are in:\n{log_path}",
+                "Kamen Rider Hub", 0x10)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
-    main()
+    run()

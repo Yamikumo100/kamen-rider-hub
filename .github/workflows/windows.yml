@@ -31,6 +31,19 @@ jobs:
           --hidden-import youtube_feed --hidden-import hub_core
           mediahub_windows.py
 
+      - name: Check it starts
+        shell: pwsh
+        env:
+          MEDIAHUB_CLOSE_AFTER: "20"
+          MEDIAHUB_NO_DIALOG: "1"
+        run: |
+          $p = Start-Process dist/KamenRiderHub/KamenRiderHub.exe -PassThru
+          if (-not $p.WaitForExit(90000)) { Stop-Process $p -Force; Write-Host "still running after 90 s (killed)" }
+          $log = "$env:APPDATA\KamenRiderHub\kamenriderhub.log"
+          if (Test-Path $log) { Get-Content $log } else { Write-Host "no log file"; exit 1 }
+          if (Select-String -Path $log -Pattern "Traceback" -Quiet) { exit 1 }
+          if (-not (Select-String -Path $log -Pattern "window loaded" -Quiet)) { Write-Host "the window never loaded"; exit 1 }
+
       - name: Zip it
         shell: pwsh
         run: |
