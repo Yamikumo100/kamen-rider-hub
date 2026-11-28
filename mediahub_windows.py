@@ -121,7 +121,17 @@ class Bridge:
     def __init__(self):
         self._window = None       # (names starting with _ aren't shown to the page)
         self._services = {}
-        self._fullscreen = False
+        self._fullscreen = False      # (the window, right now)
+        self._video_full = False      # (a video asked for full screen)
+        self._tv_mode = False         # (TV mode: always full screen)
+        self._url = None              # (the page's address, without ?mode=tv)
+        self._size = None             # (window.json's contents, kept up to date by main())
+
+    def _full(self):
+        want = self._tv_mode or self._video_full
+        if want != self._fullscreen and self._window is not None:
+            self._fullscreen = want
+            self._window.toggle_fullscreen()
         self._chromium = None
 
     def bridge(self, message):
@@ -167,10 +177,16 @@ class Bridge:
         if cmd == "launch_desktop_app":
             raise RuntimeError("not-installed")
         if cmd == "window_fullscreen":
-            on = bool(args.get("on"))
-            if on != self._fullscreen and self._window is not None:
-                self._fullscreen = on
-                self._window.toggle_fullscreen()
+            self._video_full = bool(args.get("on"))
+            self._full()
+            return None
+        if cmd == "set_mode":                          # TV mode / PC mode (this computer only)
+            self._tv_mode = bool(args.get("tv"))
+            if self._size is not None:
+                self._size["tvMode"] = self._tv_mode
+                hub_core.save_window(self._size)
+            self._window.load_url(self._url + ("&mode=tv" if self._tv_mode else ""))
+            self._full()
             return None
         if cmd == "save_file":
             return self._save_file(args.get("name"), str(args.get("content", "")))
@@ -228,18 +244,21 @@ def main():
 
     port = serve_ui()
     url = f"http://127.0.0.1:{port}/index.html?host=pywebview"
+    tv_mode = bool(hub_core.load_window().get("tvMode"))   # (kept even when the window size isn't)
     if os.environ.get("MEDIAHUB_TEST_PAGE"):
         url += "&page=" + os.environ["MEDIAHUB_TEST_PAGE"]
 
     api = Bridge()
-    window = webview.create_window("Kamen Rider Hub", url, js_api=api, width=width, height=height,
-                                   min_size=(640, 480), background_color="#08090A",
-                                   maximized=bool(saved.get("maximized") or prefs.get("startMaximized")))
-    api._window = window
-    size = {"width": width, "height": height, "maximized": bool(saved.get("maximized"))}
+    window = webview.create_window("Kamen Rider Hub", url + ("&mode=tv" if tv_mode else ""), js_api=api,
+                                   width=width, height=height, min_size=(640, 480), background_color="#08090A",
+                                   maximized=bool(saved.get("maximized") or prefs.get("startMaximized")),
+                                   fullscreen=tv_mode)
+    api._window, api._url, api._tv_mode, api._fullscreen = window, url, tv_mode, tv_mode
+    size = {"width": width, "height": height, "maximized": bool(saved.get("maximized")), "tvMode": tv_mode}
+    api._size = size
 
     def resized(w, h):
-        if not size["maximized"]:
+        if not size["maximized"] and not api._fullscreen:
             size.update(width=w, height=h)
 
     def maximized():
@@ -262,8 +281,7 @@ def main():
             done.set()
         threading.Thread(target=stop_player, daemon=True).start()
         done.wait(2)
-        if prefs.get("rememberWindow", True):
-            hub_core.save_window(size)
+        hub_core.save_window(size if prefs.get("rememberWindow", True) else {"tvMode": size["tvMode"]})
 
     window.events.resized += resized
     window.events.maximized += maximized

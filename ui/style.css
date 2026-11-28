@@ -661,3 +661,7 @@ body.pad:not(.tv) .card:focus .play-hover, body.pad:not(.tv) .card:focus .card-a
 body.pad:not(.tv) nav button:focus { background: var(--accent); color: #fff; outline: none; }
 body.pad:not(.tv) .p-btn:focus { outline-color: #fff; border-radius: 50%; }
 body.pad:not(.tv) { cursor: none; }
+
+/* Windows app: TV mode / PC mode switch at the bottom of the menu */
+.mode-switch { margin-top: 14px; opacity: .75; font-size: 14px; }
+.mode-switch:hover, .mode-switch:focus { opacity: 1; }
