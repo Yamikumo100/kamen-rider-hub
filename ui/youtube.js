@@ -28,7 +28,8 @@ const YT_SHOWS = {
   zeztz: { name: 'Kamen Rider Zeztz', year: 2025, tmdbId: 295434, poster: 'posters/zeztz.jpg', channel: 'TOEI TOKUSATSU WORLD OFFICIAL', blurb: 'The whole series streams free on YouTube.' },
 };
 // The player page comes from the TV server (on the TV: the same place as Kamen Rider Hub itself)
-const ytPlayerUrl = () => (REMOTE ? '' : 'http://127.0.0.1:8097/') + 'yt-player.html';
+// (from a web address already, like the TV or Windows: right next to the page; from a file (Linux): the TV server)
+const ytPlayerUrl = () => (REMOTE || location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8097/') + 'yt-player.html';
 
 /* ---- progress ---------------------------------------------------------- */
 function ytShowState(show) {
@@ -297,7 +298,7 @@ async function ytPlay(show, n) {
   document.body.appendChild(ov);
   ytNow = { show, ep, eps, next, frame: ov.querySelector('iframe'), t: start, d: ep.seconds, loaded: 0, playing: false, muted: false, vol, cc };
   ytWireControls(ov);
-  if (isTV) { ov.tabIndex = -1; ov.focus({ preventScroll: true }); }
+  if (padNav()) { ov.tabIndex = -1; ov.focus({ preventScroll: true }); }
   else if (state.prefs.fullscreenPlayer) ov.requestFullscreen?.().catch(() => {});
   ytWake();
 }
@@ -321,7 +322,7 @@ function ytWake() {
   ov.classList.remove('idle');
   clearTimeout(ytWakeTimer);
   ytWakeTimer = setTimeout(() => {
-    const busy = ov.querySelector('.ytp-progress.dragging') || (isTV && ov.contains(document.activeElement) && document.activeElement !== ov);
+    const busy = ov.querySelector('.ytp-progress.dragging') || (padNav() && ov.contains(document.activeElement) && document.activeElement !== ov);
     if (ytNow?.playing && !busy) ov.classList.add('idle');
   }, (state.prefs.hideControlsAfter || 3) * 1000);
 }
@@ -474,7 +475,7 @@ window.addEventListener('message', e => {
       if (NATIVE?.openService('youtube', url, '')) return;
       svc ? openService(svc, url) : bridge('open_url', { url });
     };
-    if (isTV) msg.querySelector('.yt-open').focus({ preventScroll: true });
+    if (padNav()) msg.querySelector('.yt-open').focus({ preventScroll: true });
   }
 });
 
@@ -504,7 +505,7 @@ window.addEventListener('keydown', e => {
     else if (k === 'MediaRewind' || k === 'MediaTrackPrevious') ytSkip(-1);
     return;
   }
-  if (isTV) {
+  if (padNav()) {
     const buttons = [...ov.querySelectorAll('.p-ui [data-yp]')].filter(b => b.offsetParent);
     const cur = buttons.indexOf(document.activeElement);
     if (cur >= 0) {                                         // moving between the buttons
@@ -543,7 +544,7 @@ document.addEventListener('click', e => {
     ytSetWatched(show, +n, on === '1');
     const scroll = $('#modal .modal-card')?.scrollTop;
     return openYtShow(show).then(() => { const c = $('#modal .modal-card'); if (c && scroll != null) c.scrollTop = scroll;
-      if (isTV) document.querySelector(`[data-yt-mark^="${show}:${n}:"]`)?.focus({ preventScroll: true }); });
+      if (padNav()) document.querySelector(`[data-yt-mark^="${show}:${n}:"]`)?.focus({ preventScroll: true }); });
   }
   const showEl = e.target.closest('[data-yt-show]');
   const playEl = e.target.closest('[data-yt-play]');

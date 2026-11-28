@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
@@ -95,6 +96,17 @@ class MediaHubActivity : Activity() {
             </div></body></html>
         """.trimIndent()
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+    }
+
+    // Game controller: B is Back, every other button goes to the page (gamepad.js)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val pad = GamepadKeys.name(event)
+        if (pad == null || showingError) return super.dispatchKeyEvent(event)
+        if (GamepadKeys.fires(event, pad)) {
+            if (pad == "b" || pad == "select") onBackPressed()
+            else web.evaluateJavascript("window.mhPad && mhPad('$pad')", null)
+        }
+        return true
     }
 
     // Back: let Kamen Rider Hub step back first (it says whether it handled it)

@@ -9,14 +9,9 @@ etc.) in their own Chrome app window.
 """
 import json
 import os
-import shutil
 import signal
-import subprocess
-import tempfile
 import threading
-import urllib.error
 import urllib.parse
-import urllib.request
 
 import gi
 
@@ -28,24 +23,9 @@ from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 import sys  # noqa: E402
 sys.path.insert(0, APP_DIR)  # (run with python3 -I, which leaves the app folder off the path)
-import youtube_feed  # noqa: E402
-CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "mediahub")
-STATE_FILE = os.path.join(CONFIG_DIR, "state.json")
-WINDOW_FILE = os.path.join(CONFIG_DIR, "window.json")
-MAX_IMPORT_BYTES = 5 * 1024 * 1024
+import hub_core  # noqa: E402  (the parts shared with the Windows version)
+from hub_core import CONFIG_DIR, WINDOW_FILE, is_web_url  # noqa: E402,F401
 
-
-# Chrome-type browsers can play copy-protected (Widevine DRM) video; WebKitGTK can't.
-# Checked in this order; Chromium last because it usually lacks Widevine.
-CHROMIUM_BINARIES = [
-    ("google-chrome-stable", "Google Chrome"), ("google-chrome", "Google Chrome"),
-    ("brave-browser", "Brave"), ("microsoft-edge", "Microsoft Edge"), ("vivaldi", "Vivaldi"),
-    ("chromium", "Chromium"), ("chromium-browser", "Chromium"),
-]
-CHROMIUM_FLATPAKS = [
-    ("com.google.Chrome", "Google Chrome"), ("com.brave.Browser", "Brave"),
-    ("com.microsoft.Edge", "Microsoft Edge"), ("org.chromium.Chromium", "Chromium"),
-]
 
 # Look of the bar above YouTube/Twitch when they're open inside the app
 BAR_CSS = b"""
@@ -55,19 +35,6 @@ BAR_CSS = b"""
 .mh-bar button:hover { border-color: #6c8cff; }
 .mh-bar button image { color: #e8eaf0; }
 """
-
-
-def is_local_url(url):
-    """True for your own machine / home network / Tailscale (works without internet)."""
-    import ipaddress
-    host = urllib.parse.urlparse(url).hostname or ""
-    if host in ("localhost",) or host.endswith((".local", ".ts.net")):
-        return True
-    try:
-        ip = ipaddress.ip_address(host)
-        return ip.is_private or ip.is_loopback or ip in ipaddress.ip_network("100.64.0.0/10")
-    except ValueError:
-        return False
 
 
 # Pages the YouTube player (ui/yt-player.html, from the TV server) may load inside Kamen Rider Hub.
@@ -83,10 +50,6 @@ def youtube_frame_ok(uri, action):
         return True
     host = u.hostname or ""
     return u.scheme == "https" and any(host == d or host.endswith("." + d) for d in YT_FRAME_HOSTS)
-
-
-def is_web_url(url):
-    return isinstance(url, str) and url.startswith(("http://", "https://"))
 
 
 class MediaHub:
@@ -292,29 +255,11 @@ class MediaHub:
     # ---- copy-protected services: their own Chrome app window (no tabs or address bar)
     def find_chromium(self):
         if self.chromium is None:
-            self.chromium = False
-            for binary, name in CHROMIUM_BINARIES:
-                path = shutil.which(binary)
-                if path:
-                    self.chromium = ([path], name)
-                    break
-            if not self.chromium and shutil.which("flatpak"):
-                for app_id, name in CHROMIUM_FLATPAKS:
-                    found = subprocess.run(["flatpak", "info", app_id], capture_output=True).returncode == 0
-                    if found:
-                        self.chromium = (["flatpak", "run", app_id], name)
-                        break
+            self.chromium = hub_core.find_chromium() or False
         return self.chromium
 
     def open_app_window(self, url):
-        if not is_web_url(url):
-            raise ValueError("only http(s) URLs are allowed")
-        found = self.find_chromium()
-        if not found:
-            raise RuntimeError("no-browser")
-        subprocess.Popen(found[0] + [f"--app={url}"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-        return found[1]
+        return hub_core.open_app_window(self.find_chromium(), url)
 
     # ---- file dialogs for backup export / import
     def save_file(self, name, content):
@@ -348,10 +293,7 @@ class MediaHub:
             path = dialog.get_filename()
         finally:
             dialog.destroy()
-        if os.path.getsize(path) > MAX_IMPORT_BYTES:
-            raise ValueError("That file is too big to be a Kamen Rider Hub backup")
-        with open(path, encoding="utf-8") as f:
-            return {"name": os.path.basename(path), "content": f.read()}
+        return hub_core.check_import(path)
 
     def snapshot(self, path):
         def done(view, result):
@@ -455,69 +397,30 @@ class MediaHub:
     def reply_from_thread(self, req_id, ok, data):
         GLib.idle_add(lambda: self.reply(req_id, ok, data) and False)
 
-    def yt_episodes(self, req_id, show):
-        """Episodes of a show Toei streams on YouTube (see youtube_feed.py)."""
-        if os.environ.get("MEDIAHUB_TEST_OFFLINE"):
-            self.reply_from_thread(req_id, False, "Network error: offline (test)")
-            return
+    # ---- slow commands run on a thread, then answer the page
+    def threaded(self, req_id, fn, *args):
         try:
-            self.reply_from_thread(req_id, True, youtube_feed.episodes(show))
+            self.reply_from_thread(req_id, True, fn(*args))
         except Exception as exc:
-            self.reply_from_thread(req_id, False, f"Network error: {exc}")
+            self.reply_from_thread(req_id, False, str(exc))
+
+    def yt_episodes(self, req_id, show):
+        self.threaded(req_id, hub_core.yt_episodes, show)
 
     def net_status(self, req_id):
-        """Is the internet reachable? (TMDB is what needs it.)"""
-        import socket
-        if os.environ.get("MEDIAHUB_TEST_OFFLINE"):
-            self.reply_from_thread(req_id, True, False)
-            return
-        try:
-            socket.create_connection(("api.themoviedb.org", 443), timeout=4).close()
-            self.reply_from_thread(req_id, True, True)
-        except OSError:
-            self.reply_from_thread(req_id, True, False)
+        self.threaded(req_id, hub_core.net_status)
 
     def http_request(self, req_id, args):
-        url = args.get("url")
-        method = (args.get("method") or "GET").upper()
-        if not is_web_url(url) or method not in ("GET", "POST", "DELETE"):
-            self.reply_from_thread(req_id, False, "only http(s) GET/POST/DELETE requests are allowed")
-            return
-        headers = {"User-Agent": "MediaHub/0.1", **(args.get("headers") or {})}
-        data = None
-        if args.get("json") is not None:
-            data = json.dumps(args["json"]).encode("utf-8")
-            headers["Content-Type"] = "application/json"
-        # Test mode: MEDIAHUB_TEST_OFFLINE=1 makes internet requests fail (your own server still works)
-        if os.environ.get("MEDIAHUB_TEST_OFFLINE") and not is_local_url(url):
-            self.reply_from_thread(req_id, False, "Network error: <urlopen error [Errno -3] Temporary failure in name resolution> (test offline)")
-            return
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
-        try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                body = resp.read().decode("utf-8", "replace")
-                self.reply_from_thread(req_id, True, {"status": resp.status, "body": body})
-        except urllib.error.HTTPError as exc:
-            body = exc.read().decode("utf-8", "replace")
-            self.reply_from_thread(req_id, True, {"status": exc.code, "body": body})
-        except Exception as exc:
-            self.reply_from_thread(req_id, False, f"Network error: {exc}")
+        self.threaded(req_id, hub_core.http_request, args)
 
     # ---- persistence (~/.config/mediahub/state.json)
-    def load_state(self):
-        try:
-            with open(STATE_FILE, encoding="utf-8") as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return None
+    @staticmethod
+    def load_state():
+        return hub_core.load_state()
 
-    def save_state(self, state):
-        os.makedirs(CONFIG_DIR, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=CONFIG_DIR, suffix=".tmp")
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(state, f, indent=2)
-        os.chmod(tmp, 0o600)  # holds your API keys
-        os.replace(tmp, STATE_FILE)
+    @staticmethod
+    def save_state(state):
+        hub_core.save_state(state)
 
 
 if __name__ == "__main__":

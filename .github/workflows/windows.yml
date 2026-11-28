@@ -1,0 +1,49 @@
+# Builds the Windows version (KamenRiderHub-windows.zip) on GitHub's Windows computers.
+# Runs when you push a version tag (v1.0, v1.1...) or press "Run workflow" on the Actions tab.
+# The zip appears under the run's "Artifacts", and on the Releases page for tags.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pywebview and PyInstaller
+        run: python -m pip install -r windows/requirements.txt pyinstaller
+
+      - name: Build KamenRiderHub.exe
+        run: >
+          pyinstaller --noconfirm --windowed --name KamenRiderHub
+          --add-data "ui;ui"
+          --hidden-import youtube_feed --hidden-import hub_core
+          mediahub_windows.py
+
+      - name: Zip it
+        shell: pwsh
+        run: |
+          Copy-Item windows/README.txt dist/KamenRiderHub/
+          Compress-Archive -Path dist/KamenRiderHub -DestinationPath KamenRiderHub-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KamenRiderHub-windows
+          path: KamenRiderHub-windows.zip
+
+      - name: Attach to the release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: KamenRiderHub-windows.zip

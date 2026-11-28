@@ -5,7 +5,8 @@ It runs on a Linux laptop and is used from the laptop, a phone and a Google TV:
 
 | Part | Folder | What it is |
 | --- | --- | --- |
-| Desktop app | `mediahub.py`, `ui/` | GTK/WebKit window with the web interface |
+| Desktop app (Linux) | `mediahub.py`, `ui/` | GTK/WebKit window with the web interface |
+| Desktop app (Windows) | `mediahub_windows.py`, `windows/` | The same interface in an Edge WebView2 window |
 | TV / phone server | `tv_server.py` | Serves the same interface on port 8097 to the TV and phone, behind an access key |
 | Phone app | `android-phone/` | Android app that shows the hub over Wi-Fi or Tailscale |
 | TV launcher | `tv-launcher/` | Google TV home screen, plus remote-button remaps, a Sources menu and a Quick settings panel |
@@ -37,6 +38,35 @@ To add it to your app menu:
 bash install-desktop-entry.sh
 ```
 
+## Windows
+
+Download `KamenRiderHub-windows.zip` from the Actions tab (the **Windows build** workflow,
+or the Releases page for a version tag), unzip it and open `KamenRiderHub.exe`.
+
+To run from the source code instead, install Python from python.org and double-click
+`windows/run-from-source.bat`.
+
+The Windows version keeps its own list and settings in `%APPDATA%\KamenRiderHub`.
+Copy them over with Settings → Data & privacy → Export / Import.
+
+## Game controllers
+
+Xbox, PlayStation, Switch Pro, 8BitDo and other controllers work on every version:
+Linux, Windows, the phone app and the TV. Press any button and a highlight appears,
+like on the TV. Moving the mouse hides it again.
+
+| Button | Does |
+| --- | --- |
+| D-pad / left stick | Move the highlight |
+| A | Select (in the player: play / pause) |
+| B / View | Back |
+| X | A card's ↺ / ✕ buttons |
+| Y | Search |
+| LB / RB | Previous / next page |
+| LT / RT | Scroll (in the player: skip back / ahead) |
+| Menu / Start | Jump to the menu (in the player: play / pause) |
+| Right stick | Scroll |
+
 ## First-time setup
 
 1. **TMDB key (free):** make an account at themoviedb.org, then go to
@@ -67,7 +97,11 @@ this repository. Add your own images at the same paths: `ui/posters/`, `ui/logo.
 
 | File | What it is |
 | --- | --- |
-| `mediahub.py` | The desktop window and a small bridge for saving data, network requests and opening links |
+| `mediahub.py` | The Linux desktop window and a small bridge for saving data, network requests and opening links |
+| `mediahub_windows.py` | The Windows desktop window (pywebview) |
+| `hub_core.py` | The bridge's commands, shared by the Linux and Windows apps |
+| `ui/gamepad.js` | Game controller support |
+| `.github/workflows/windows.yml` | Builds the Windows .exe on GitHub |
 | `ui/` | The interface (`app.js`, `style.css`, `tv.js` for remote control, `history.js`, `youtube.js`, `player.js`) |
 | `tv_server.py` | Serves the interface to the TV and phone |
 | `youtube_feed.py` | Reads public YouTube channel feeds for the free episodes |

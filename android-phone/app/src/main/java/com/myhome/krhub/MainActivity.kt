@@ -7,6 +7,7 @@ import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -167,6 +168,17 @@ class MainActivity : Activity() {
             layoutInDisplayCutoutMode = if (on) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
         }
+    }
+
+    // Game controller: B is Back, every other button goes to the page (gamepad.js)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val pad = GamepadKeys.name(event)
+        if (pad == null || showingError || host == null) return super.dispatchKeyEvent(event)
+        if (GamepadKeys.fires(event, pad)) {
+            if (pad == "b" || pad == "select") onBackPressed()
+            else web.evaluateJavascript("window.mhPad && mhPad('$pad')", null)
+        }
+        return true
     }
 
     // Back: let Kamen Rider Hub step back first (it says whether it handled it)
