@@ -16,7 +16,8 @@ const REMOTE = window.MH_REMOTE || null;                 // { jfUrl } set by tv_
 // Which device is this? MediaHubTV = TvLauncher on the Google TV; MediaHubPhone = the Android phone app.
 // (A phone browser opening the TV server's address also gets the phone layout.)
 const isPhone = !!window.MediaHubPhone || (!!REMOTE && !window.MediaHubTV && matchMedia('(pointer: coarse)').matches);
-const isTV = !!window.MediaHubTV || (!!REMOTE && !isPhone);
+// (the Windows app has a TV mode too: ?mode=tv, switched with the button at the bottom of the menu)
+const isTV = !!window.MediaHubTV || (!!REMOTE && !isPhone) || (isPyWebview && new URLSearchParams(location.search).get('mode') === 'tv');
 const NATIVE = window.MediaHubTV || window.MediaHubPhone || null;   // the Android side, if any
 // Moving a highlight with arrows / OK / Back: always on the TV, and anywhere a game controller is in use (gamepad.js)
 const padNav = () => isTV || document.body.classList.contains('pad');
@@ -81,6 +82,15 @@ if (isPyWebview) window.addEventListener('click', e => {
   if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return;
   e.preventDefault();
   bridge('open_url', { url: url.href });
+});
+
+// Windows: the TV mode / PC mode switch, at the bottom of the menu
+if (isPyWebview) window.addEventListener('DOMContentLoaded', () => {
+  const b = Object.assign(document.createElement('button'), { id: 'mode-switch', className: 'mode-switch', type: 'button' });
+  b.innerHTML = isTV ? '🖥️ PC mode' : '📺 TV mode';
+  b.title = isTV ? 'Back to the normal PC layout' : 'Full screen, big layout for a TV, works with a controller';
+  b.onclick = () => { b.disabled = true; bridge('set_mode', { tv: !isTV }).catch(e => { b.disabled = false; toast('Could not switch: ' + e.message); }); };
+  document.querySelector('nav')?.appendChild(b);
 });
 
 // Windows: a video going full screen takes the whole window with it (else the title bar stays)
@@ -1042,7 +1052,7 @@ function seriesOf(it, series) {
 
 function renderServices() {
   const on = state.services.filter(s => s.enabled);
-  const where = s => isTV || isPhone ? `Opens the ${s.name} app`
+  const where = s => NATIVE ? `Opens the ${s.name} app`
     : s.open === 'desktop' && s.apps ? `Opens in ${s.apps[0].name}`
     : ({ app: 'Opens in Kamen Rider Hub', window: 'Opens in its own window', browser: 'Opens in your browser' }[s.drm && s.open === 'app' ? 'window' : s.open]);
   view.innerHTML = `<h1>Services</h1>
