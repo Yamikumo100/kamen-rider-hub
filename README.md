@@ -46,8 +46,16 @@ or the Releases page for a version tag), unzip it and open `KamenRiderHub.exe`.
 To run from the source code instead, install Python from python.org and double-click
 `windows/run-from-source.bat`.
 
-The Windows version keeps its own list and settings in `%APPDATA%\KamenRiderHub`.
-Copy them over with Settings → Data & privacy → Export / Import.
+**Linked to the laptop:** put a `link.json` in `%APPDATA%\KamenRiderHub` and the Windows
+app uses the laptop's list, settings and API keys (through `tv_server.py`, like the phone and TV),
+so there's nothing to set up:
+
+```json
+{ "servers": ["http://192.168.1.101:8097", "http://100.x.y.z:8097"], "token": "<contents of ~/.config/mediahub/tv-token>" }
+```
+
+Addresses are tried in order. When the laptop is off it uses its last copy and sends any changes later.
+Without `link.json` it keeps its own list (Settings → Data & privacy → Export / Import to copy one over).
 
 ## Game controllers
 

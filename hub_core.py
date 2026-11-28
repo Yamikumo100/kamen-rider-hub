@@ -24,6 +24,10 @@ else:
     CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "mediahub")
 STATE_FILE = os.path.join(CONFIG_DIR, "state.json")
 WINDOW_FILE = os.path.join(CONFIG_DIR, "window.json")
+# Linked to the laptop (link.json: {"servers": ["http://192.168.1.101:8097", ...], "token": "..."}):
+# the list, settings and API keys come from the laptop's tv_server.py, like on the phone and TV.
+LINK_FILE = os.path.join(CONFIG_DIR, "link.json")
+UNSENT_FILE = os.path.join(CONFIG_DIR, "unsent")      # (saved while the laptop was unreachable)
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 
 
@@ -46,6 +50,18 @@ def is_local_url(url):
 
 # ---- your list and settings (state.json; holds API keys, so only you can read it)
 def load_state():
+    if load_link():
+        return linked_load_state()
+    return load_local_state()
+
+
+def save_state(state):
+    if load_link():
+        return linked_save_state(state)
+    save_local_state(state)
+
+
+def load_local_state():
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
             return json.load(f)
@@ -53,7 +69,7 @@ def load_state():
         return None
 
 
-def save_state(state):
+def save_local_state(state):
     os.makedirs(CONFIG_DIR, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=CONFIG_DIR, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -189,3 +205,91 @@ def check_import(path):
         raise ValueError("That file is too big to be a Kamen Rider Hub backup")
     with open(path, encoding="utf-8") as f:
         return {"name": os.path.basename(path), "content": f.read()}
+
+
+# ---- linked to the laptop
+_link = {"loaded": False, "data": None, "server": None, "jf_original": None, "jf_here": None}
+
+
+def load_link():
+    if not _link["loaded"]:
+        _link["loaded"] = True
+        try:
+            with open(LINK_FILE, encoding="utf-8") as f:
+                data = json.load(f)
+            if data.get("token") and data.get("servers"):
+                _link["data"] = data
+        except (OSError, ValueError):
+            pass
+    return _link["data"]
+
+
+def remote(cmd, args=None, timeout=6):
+    """Ask the laptop's tv_server.py (same commands as the TV uses). Tries each address in link.json."""
+    link = load_link()
+    servers = list(link["servers"])
+    if _link["server"] in servers:                       # (the one that answered last time first)
+        servers.remove(_link["server"])
+        servers.insert(0, _link["server"])
+    body = json.dumps({"cmd": cmd, "args": args or {}}).encode("utf-8")
+    last = None
+    for server in servers:
+        req = urllib.request.Request(server.rstrip("/") + "/api/bridge", data=body, method="POST", headers={
+            "Content-Type": "application/json", "X-MediaHub-Token": link["token"], "User-Agent": "MediaHubWindows/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            last = exc
+            continue
+        _link["server"] = server
+        if not res.get("ok"):
+            raise RuntimeError(res.get("data") or res.get("error") or "the laptop said no")
+        return res.get("data")
+    raise ConnectionError(f"can't reach the laptop ({last})")
+
+
+def _jellyfin_from_here(state):
+    """The laptop's Jellyfin address is "localhost" there; from here it's the laptop's address."""
+    settings = (state or {}).get("settings") or {}
+    url = settings.get("jfUrl") or ""
+    u = urllib.parse.urlparse(url)
+    server = urllib.parse.urlparse(_link["server"] or "")
+    if u.hostname in ("localhost", "127.0.0.1") and server.hostname:
+        _link["jf_original"] = url
+        _link["jf_here"] = u._replace(netloc=f"{server.hostname}:{u.port or 8096}").geturl()
+        settings["jfUrl"] = _link["jf_here"]
+    return state
+
+
+def linked_load_state():
+    try:
+        if os.path.exists(UNSENT_FILE):                  # changes made here while the laptop was off
+            local = load_local_state()
+            if local is not None:
+                linked_save_state(local)
+        state = remote("load_state")
+    except Exception as exc:
+        print("laptop not reachable, using the copy on this computer:", exc, flush=True)
+        return load_local_state()
+    state = _jellyfin_from_here(state)
+    save_local_state(state)                              # (a copy, for when the laptop is off)
+    return state
+
+
+def linked_save_state(state):
+    save_local_state(state)
+    to_send = json.loads(json.dumps(state))
+    settings = to_send.get("settings") or {}
+    # (keep the laptop's own setting as it was: Jellyfin on "localhost")
+    jf = urllib.parse.urlparse(settings.get("jfUrl") or "")
+    laptop_hosts = {urllib.parse.urlparse(s).hostname for s in load_link()["servers"]}
+    if jf.hostname and jf.hostname in laptop_hosts:
+        settings["jfUrl"] = _link["jf_original"] or jf._replace(netloc=f"localhost:{jf.port or 8096}").geturl()
+    try:
+        remote("save_state", {"state": to_send})
+        if os.path.exists(UNSENT_FILE):
+            os.remove(UNSENT_FILE)
+    except Exception as exc:
+        print("laptop not reachable; saved on this computer and will send it later:", exc, flush=True)
+        open(UNSENT_FILE, "w").close()
