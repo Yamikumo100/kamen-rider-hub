@@ -15,6 +15,8 @@ import os
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -38,9 +40,56 @@ class UiFiles(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def do_GET(self):
+        # Artwork that isn't in this build (the official logo and show posters aren't on GitHub):
+        # from the copy kept on this computer, else fetched from the linked laptop and kept
+        path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path).lstrip("/")
+        if (path.lower().endswith(ART_TYPES) and ".." not in path
+                and not os.path.isfile(os.path.join(UI_DIR, *path.split("/")))):
+            data = artwork(path)
+            if data is not None:
+                self.send_response(200)
+                self.send_header("Content-Type", self.guess_type(path))
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+        super().do_GET()
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+
+ART_TYPES = (".svg", ".png", ".jpg", ".jpeg", ".webp")
+ART_DIR = os.path.join(hub_core.CONFIG_DIR, "artwork")
+
+
+def artwork(path):
+    """Bytes of a missing picture, or None: the saved copy, else from the laptop (then saved)."""
+    saved = os.path.join(ART_DIR, *path.split("/"))
+    if os.path.isfile(saved):
+        with open(saved, "rb") as f:
+            return f.read()
+    link = hub_core.load_link()
+    if not link:
+        return None
+    for server in link["servers"]:
+        req = urllib.request.Request(server.rstrip("/") + "/" + urllib.parse.quote(path),
+                                     headers={"X-MediaHub-Token": link["token"], "User-Agent": "MediaHubWindows/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                data = resp.read()
+        except Exception:
+            continue
+        try:
+            os.makedirs(os.path.dirname(saved), exist_ok=True)
+            with open(saved, "wb") as f:
+                f.write(data)
+        except OSError:
+            pass
+        return data
+    return None
 
 
 def serve_ui():
