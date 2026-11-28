@@ -83,6 +83,10 @@ if (isPyWebview) window.addEventListener('click', e => {
   bridge('open_url', { url: url.href });
 });
 
+// Windows: a video going full screen takes the whole window with it (else the title bar stays)
+if (isPyWebview) for (const ev of ['fullscreenchange', 'webkitfullscreenchange'])
+  document.addEventListener(ev, () => bridge('window_fullscreen', { on: !!(document.fullscreenElement || document.webkitFullscreenElement) }).catch(() => {}));
+
 // Send warnings and errors to the terminal that started the app (helps debugging)
 if (hasHost) {
   const send = (level, parts) => bridge('log', { level, msg: parts.map(p => (p instanceof Error ? p.stack || p.message : typeof p === 'string' ? p : JSON.stringify(p))).join(' ') }).catch(() => {});
