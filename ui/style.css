@@ -646,3 +646,18 @@ body.tv .server-bar .series-pick { display: none !important; }
 .srv-series-chips .srv-chip { padding: 7px 14px; font-size: 14px; border-radius: 999px; }
 .srv-series-chips .srv-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 body.tv .srv-series-chips .srv-chip:focus { background: #fff; color: #111; border-color: #fff; outline: none; transform: scale(1.06); }
+
+/* ================= Game controller (gamepad.js): a highlight like on the TV ================= */
+body.pad:not(.tv) :focus { outline: none; }
+body.pad:not(.tv) :focus-visible, body.pad:not(.tv) .card:focus, body.pad:not(.tv) .episode:focus, body.pad:not(.tv) .tile:focus,
+body.pad:not(.tv) .btn:focus, body.pad:not(.tv) nav button:focus, body.pad:not(.tv) .provider:focus, body.pad:not(.tv) input:focus, body.pad:not(.tv) select:focus,
+body.pad:not(.tv) .p-btn:focus, body.pad:not(.tv) .p-panel li:focus, body.pad:not(.tv) button:focus {
+  outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 10px;
+}
+body.pad:not(.tv) .card { transition: transform .15s; }
+body.pad:not(.tv) .card:focus { transform: scale(1.05); outline: none; }
+body.pad:not(.tv) .card:focus .poster { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent), 0 10px 30px rgba(0,0,0,.6); }
+body.pad:not(.tv) .card:focus .play-hover, body.pad:not(.tv) .card:focus .card-actions { opacity: 1; }
+body.pad:not(.tv) nav button:focus { background: var(--accent); color: #fff; outline: none; }
+body.pad:not(.tv) .p-btn:focus { outline-color: #fff; border-radius: 50%; }
+body.pad:not(.tv) { cursor: none; }

@@ -4,7 +4,13 @@
    Bridge to the Python host (mediahub.py). Falls back to localStorage +
    window.fetch when opened in a normal browser, so the UI can be previewed.
    ========================================================================= */
-const hasHost = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge);
+// Windows version (mediahub_windows.py): Edge WebView2 through pywebview, which answers on window.pywebview.api
+const isPyWebview = new URLSearchParams(location.search).get('host') === 'pywebview';
+const pyReady = isPyWebview && new Promise(resolve => {
+  if (window.pywebview?.api?.bridge) resolve();
+  else window.addEventListener('pywebviewready', () => resolve(), { once: true });
+});
+const hasHost = isPyWebview || !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge);
 // On the TV, Kamen Rider Hub is served by the laptop (tv_server.py) and shown inside TvLauncher
 const REMOTE = window.MH_REMOTE || null;                 // { jfUrl } set by tv_server.py
 // Which device is this? MediaHubTV = TvLauncher on the Google TV; MediaHubPhone = the Android phone app.
@@ -12,6 +18,8 @@ const REMOTE = window.MH_REMOTE || null;                 // { jfUrl } set by tv_
 const isPhone = !!window.MediaHubPhone || (!!REMOTE && !window.MediaHubTV && matchMedia('(pointer: coarse)').matches);
 const isTV = !!window.MediaHubTV || (!!REMOTE && !isPhone);
 const NATIVE = window.MediaHubTV || window.MediaHubPhone || null;   // the Android side, if any
+// Moving a highlight with arrows / OK / Back: always on the TV, and anywhere a game controller is in use (gamepad.js)
+const padNav = () => isTV || document.body.classList.contains('pad');
 const bridge = (() => {
   let n = 0;
   const pending = new Map();
@@ -26,6 +34,12 @@ const bridge = (() => {
       const r = await fetch('/api/bridge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd, args }) });
       const res = await r.json().catch(() => ({ ok: false, data: `Kamen Rider Hub server error ${r.status}` }));
       if (!res.ok) throw new Error(res.data || res.error || 'Kamen Rider Hub server error');
+      return res.data;
+    }
+    if (isPyWebview) {
+      await pyReady;
+      const res = await window.pywebview.api.bridge(JSON.stringify({ cmd, args }));
+      if (!res || !res.ok) throw new Error(res ? res.data : 'Kamen Rider Hub: no answer');
       return res.data;
     }
     if (!hasHost) {
@@ -57,6 +71,17 @@ const bridge = (() => {
     });
   };
 })();
+
+// Windows: links to other sites open in your browser, not inside Kamen Rider Hub
+// (on Linux mediahub.py does this itself; on window, so the page's own link handlers go first)
+if (isPyWebview) window.addEventListener('click', e => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || e.defaultPrevented) return;
+  const url = new URL(a.getAttribute('href'), location.href);
+  if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return;
+  e.preventDefault();
+  bridge('open_url', { url: url.href });
+});
 
 // Send warnings and errors to the terminal that started the app (helps debugging)
 if (hasHost) {

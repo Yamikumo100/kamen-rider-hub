@@ -5,16 +5,18 @@
    - Back closes the player / details / goes Home; on Home it leaves Kamen Rider Hub.
    - In the player: OK = play/pause, ◀ ▶ = skip, ▲ = audio & subtitles,
      ▼ = show the controls (then ◀ ▶ move between them).
-   Does nothing on the laptop.
+   The same moving-the-highlight works with a game controller on every device
+   (gamepad.js turns it on with body.pad); on the laptop / phone without a
+   controller none of this does anything.
    ========================================================================= */
 (() => {
-  if (!isTV) return;
-  document.body.classList.add('tv');
-
-  // Lay the page out at 1280 px wide and let the TV scale it up (readable from the sofa)
-  let vp = document.querySelector('meta[name=viewport]');
-  if (!vp) { vp = document.createElement('meta'); vp.name = 'viewport'; document.head.appendChild(vp); }
-  vp.content = 'width=1280, user-scalable=no';
+  if (isTV) {
+    document.body.classList.add('tv');
+    // Lay the page out at 1280 px wide and let the TV scale it up (readable from the sofa)
+    let vp = document.querySelector('meta[name=viewport]');
+    if (!vp) { vp = document.createElement('meta'); vp.name = 'viewport'; document.head.appendChild(vp); }
+    vp.content = 'width=1280, user-scalable=no';
+  }
 
   // Everything you can move to with the remote
   const MOVABLE = 'button:not([disabled]), a[href], input, select, .card, .episode, .tile, .provider.mine, .p-panel li, nav button';
@@ -24,7 +26,7 @@
   // Text boxes stay "closed" (read-only, so no on-screen keyboard) until you press OK on them
   const TEXT = /^(text|search|password|email|url|number|tel)$/;
   const isTextBox = el => !!el && ((el.tagName === 'INPUT' && TEXT.test(el.type || 'text')) || el.tagName === 'TEXTAREA');
-  const guardTextBoxes = root => root.querySelectorAll('input, textarea').forEach(el => {
+  const guardTextBoxes = root => isTV && root.querySelectorAll('input, textarea').forEach(el => {
     if (isTextBox(el) && !el.dataset.editing) el.readOnly = true;
   });
   function startTyping(el) {
@@ -37,13 +39,13 @@
     const end = el.value.length; try { el.setSelectionRange(end, end); } catch { /* not a text field */ }
   }
   function stopTyping(el) {
-    if (!isTextBox(el) || el.dataset.refocus) return;
+    if (!isTV || !isTextBox(el) || el.dataset.refocus) return;    // (the laptop's text boxes are always open)
     delete el.dataset.editing;
     el.readOnly = true;
     try { window.MediaHubTV?.hideKeyboard(); } catch { /* older TvLauncher */ }
   }
   document.addEventListener('focusout', e => stopTyping(e.target), true);
-  $('#search-form').addEventListener('submit', () => { const s = $('#search'); stopTyping(s); s.blur(); setTimeout(() => move('down'), 300); });
+  $('#search-form').addEventListener('submit', () => { if (!padNav()) return; const s = $('#search'); stopTyping(s); s.blur(); setTimeout(() => move('down'), 300); });
 
   new MutationObserver(() => { makeFocusable(document); guardTextBoxes(document); }).observe(document.body, { childList: true, subtree: true });
   makeFocusable(document);
@@ -128,6 +130,7 @@
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 
   document.addEventListener('keydown', e => {
+    if (!padNav()) return;                                   // laptop / phone without a controller: normal keys
     const dir = DIRS[e.key];
     const active = document.activeElement;
     const typing = isTextBox(active) && !active.readOnly;
@@ -186,6 +189,35 @@
     }
   }, true);
 
+  // ---- For gamepad.js
+  window.mhMove = move;
+  window.mhFocus = focusEl;
+  window.mhSearch = () => { const s = $('#search'); s.focus({ preventScroll: true }); if (isTV) startTyping(s); else s.select(); };
+
+  // Back button / controller B (returns true if Kamen Rider Hub handled it)
+  window.mhBack = () => {
+    if (playerOpen()) {
+      if (document.querySelector('.p-panel:not(.hidden)')) { closePanels(); return true; }
+      closePlayer(); return true;
+    }
+    if (!$('#modal').classList.contains('hidden')) { closeModal(); return true; }
+    const a = document.activeElement;
+    if (isTextBox(a) && !a.readOnly && isTV) { stopTyping(a); return true; }   // first Back: stop typing
+    if (a === $('#search')) { $('#search').blur(); focusMenu(); return true; }
+    if (!document.activeElement?.closest('nav')) { focusMenu(); return true; }   // first: up to the menu
+    if (currentView !== 'home') { show('home'); focusMenu(); return true; }
+    return false;                                            // on Home, in the menu: leave Kamen Rider Hub
+  };
+
+  function focusMenu() {
+    const b = document.querySelector(`nav button[data-view="${currentView}"]`) || document.querySelector('nav button');
+    b?.focus({ preventScroll: true });
+    $('#view').scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  window.focusMenu = focusMenu;
+
+  if (!isTV) return;                                         // the rest is the TV's own layout
+
   // ---- Which page is showing (CSS uses it), and the feature panel on Home
   const showOriginal = show;
   show = name => { document.body.dataset.page = name; showOriginal(name); };
@@ -228,27 +260,6 @@
     if (!a || a === document.body || a.closest('#view')) $('.tv-hero-play').focus({ preventScroll: true });
   }
 
-  // Back button (TvLauncher calls this; returns true if Kamen Rider Hub handled it)
-  window.mhBack = () => {
-    if (playerOpen()) {
-      if (document.querySelector('.p-panel:not(.hidden)')) { closePanels(); return true; }
-      closePlayer(); return true;
-    }
-    if (!$('#modal').classList.contains('hidden')) { closeModal(); return true; }
-    const a = document.activeElement;
-    if (isTextBox(a) && !a.readOnly) { stopTyping(a); return true; }      // first Back: stop typing
-    if (a === $('#search')) { $('#search').blur(); focusMenu(); return true; }
-    if (!document.activeElement?.closest('nav')) { focusMenu(); return true; }   // first: up to the menu
-    if (currentView !== 'home') { show('home'); focusMenu(); return true; }
-    return false;                                            // on Home, in the menu: leave Kamen Rider Hub
-  };
-
-  function focusMenu() {
-    const b = document.querySelector(`nav button[data-view="${currentView}"]`) || document.querySelector('nav button');
-    b?.focus({ preventScroll: true });
-    $('#view').scrollTo({ top: 0, behavior: 'smooth' });
-  }
-  window.focusMenu = focusMenu;
 
   // Start with something highlighted: the Play button on Home's feature panel, else the first thing on the page
   setTimeout(() => {
