@@ -8,9 +8,9 @@ Windows may warn that the app is from an unknown publisher: choose
 
 Needs Windows 10 or 11 with Microsoft Edge WebView2, which Windows already has.
 
-Your list and settings are kept in %APPDATA%\KamenRiderHub.
-To move your list from the Linux app: Settings > Data & privacy > Export there,
-then Import here.
+Linked to the laptop: with a link.json in %APPDATA%\KamenRiderHub the app uses the
+laptop's list, settings and API keys, so there's nothing to set up (see the main README).
+Otherwise it keeps its own list there.
 
 Game controllers (Xbox, PlayStation, Switch Pro...) work: press any button.
   D-pad / left stick  move        A  select         B  back
