@@ -121,6 +121,7 @@ class Bridge:
     def __init__(self):
         self._window = None       # (names starting with _ aren't shown to the page)
         self._services = {}
+        self._fullscreen = False
         self._chromium = None
 
     def bridge(self, message):
@@ -165,6 +166,12 @@ class Bridge:
             return []                                  # (Linux app ids, like VacuumTube: none on Windows)
         if cmd == "launch_desktop_app":
             raise RuntimeError("not-installed")
+        if cmd == "window_fullscreen":
+            on = bool(args.get("on"))
+            if on != self._fullscreen and self._window is not None:
+                self._fullscreen = on
+                self._window.toggle_fullscreen()
+            return None
         if cmd == "save_file":
             return self._save_file(args.get("name"), str(args.get("content", "")))
         if cmd == "open_file":
