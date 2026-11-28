@@ -46,6 +46,16 @@ or the Releases page for a version tag), unzip it and open `KamenRiderHub.exe`.
 To run from the source code instead, install Python from python.org and double-click
 `windows/run-from-source.bat`.
 
+**Building on your own PC** (includes the artwork that isn't on GitHub, so the .exe has the logo
+as its icon): with SSH into the PC set up, run on the laptop
+
+```bash
+WINPC=user@pc-address bash windows/build-on-pc.sh
+```
+
+It sends the code and artwork, builds with PyInstaller on the PC, installs to
+`%LOCALAPPDATA%\Programs\KamenRiderHub` with Start menu and desktop shortcuts, and opens it.
+
 **Linked to the laptop:** put a `link.json` in `%APPDATA%\KamenRiderHub` and the Windows
 app uses the laptop's list, settings and API keys (through `tv_server.py`, like the phone and TV),
 so there's nothing to set up:

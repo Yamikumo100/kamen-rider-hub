@@ -185,8 +185,11 @@ class Bridge:
             if self._size is not None:
                 self._size["tvMode"] = self._tv_mode
                 hub_core.save_window(self._size)
-            self._window.load_url(self._url + ("&mode=tv" if self._tv_mode else ""))
-            self._full()
+            # (reload just after answering the page, so the answer has somewhere to go)
+            def switch():
+                self._window.load_url(self._url + ("&mode=tv" if self._tv_mode else ""))
+                self._full()
+            threading.Timer(0.2, switch).start()
             return None
         if cmd == "save_file":
             return self._save_file(args.get("name"), str(args.get("content", "")))
