@@ -18,10 +18,9 @@ local.properties
 # Claude Code's per-machine settings
 .claude/settings.local.json
 
-# Official artwork (Toei / Nintendo). Kept on this computer, not published:
+# Official artwork (Toei / Nintendo). Kept on this computer, not published
+# (except the app's logo, ui/logo.svg and ui/icon.ico, which the downloads use):
 ui/posters/
-ui/logo.svg
-ui/icon.ico
 android-phone/app/src/main/assets/logo.svg
 tv-launcher/app/src/main/res/drawable-nodpi/logo.png
 tv-launcher/app/src/main/res/drawable-nodpi/banner_*.png

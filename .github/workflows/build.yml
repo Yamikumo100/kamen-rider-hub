@@ -1,7 +1,9 @@
-# Builds the Windows version (KamenRiderHub-windows.zip) on GitHub's Windows computers.
+# Builds the downloads on GitHub's computers:
+#   KamenRiderHub-windows.zip  (Windows, built with PyInstaller, with the logo as its icon)
+#   KamenRiderHub-linux.tar.gz (Linux, the app plus an installer; checked to start on Ubuntu)
 # Runs when you push a version tag (v1.0, v1.1...) or press "Run workflow" on the Actions tab.
-# The zip appears under the run's "Artifacts", and on the Releases page for tags.
-name: Windows build
+# The files appear under the run's "Artifacts", and on the Releases page for tags.
+name: Build
 
 on:
   workflow_dispatch:
@@ -12,7 +14,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +29,7 @@ jobs:
       - name: Build KamenRiderHub.exe
         run: >
           pyinstaller --noconfirm --windowed --name KamenRiderHub
+          --icon ui/icon.ico
           --add-data "ui;ui"
           --hidden-import youtube_feed --hidden-import hub_core
           mediahub_windows.py
@@ -60,3 +63,41 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: KamenRiderHub-windows.zip
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put the download together
+        run: |
+          mkdir -p KamenRiderHub
+          cp -r mediahub.py hub_core.py youtube_feed.py tv_server.py SETUP-JELLYFIN.md ui KamenRiderHub/
+          cp linux/install.sh linux/README.txt KamenRiderHub/
+          chmod +x KamenRiderHub/install.sh KamenRiderHub/mediahub.py
+          tar -czf KamenRiderHub-linux.tar.gz KamenRiderHub
+
+      - name: Check it installs and starts
+        env:
+          MEDIAHUB_SNAPSHOT: ${{ runner.temp }}/home.png
+          MEDIAHUB_SNAPSHOT_AFTER: "8"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-tools xvfb
+          mkdir t && tar -xzf KamenRiderHub-linux.tar.gz -C t
+          ./t/KamenRiderHub/install.sh
+          test -f ~/.local/share/applications/mediahub.desktop
+          timeout 60 xvfb-run -a /usr/bin/python3 ~/.local/share/kamen-rider-hub/mediahub.py || true
+          test -s "$MEDIAHUB_SNAPSHOT" || { echo "the window never loaded"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KamenRiderHub-linux
+          path: KamenRiderHub-linux.tar.gz
+
+      - name: Attach to the release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: KamenRiderHub-linux.tar.gz

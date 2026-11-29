@@ -41,7 +41,7 @@ class UiFiles(SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        # Artwork that isn't in this build (the official logo and show posters aren't on GitHub):
+        # Artwork that isn't in this build (the show posters aren't on GitHub):
         # from the copy kept on this computer, else fetched from the linked laptop and kept
         path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path).lstrip("/")
         if (path.lower().endswith(ART_TYPES) and ".." not in path
@@ -93,16 +93,21 @@ def artwork(path):
 
 
 def set_icon(window):
-    """The window's (and taskbar's) icon: icon.ico made from the logo, which isn't in the build either."""
-    if not hub_core.IS_WINDOWS or artwork("icon.ico") is None:
+    """The window's (and taskbar's) icon: icon.ico made from the logo (in the build; older builds fetched it)."""
+    if not hub_core.IS_WINDOWS:
         return
+    path = os.path.join(UI_DIR, "icon.ico")
+    if not os.path.isfile(path):
+        if artwork("icon.ico") is None:
+            return
+        path = os.path.join(ART_DIR, "icon.ico")
     try:
         import clr
         clr.AddReference("System.Drawing")
         from System import Action
         from System.Drawing import Icon
         form = window.native                               # (the Windows Forms window pywebview made)
-        icon = Icon(os.path.join(ART_DIR, "icon.ico"))
+        icon = Icon(path)
         form.Invoke(Action(lambda: setattr(form, "Icon", icon)))
         print("icon set", flush=True)
     except Exception as exc:
