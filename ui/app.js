@@ -462,22 +462,81 @@ function jfWideCard(it, opts = {}) {
   </div>`;
 }
 
-// A Home section that fills itself in, and disappears if there's nothing to show
+// A Home section that fills itself in, and hides itself if there's nothing to show.
+// Home is drawn again after every video. Rows show what they had last time straight
+// away (no "Loading…" flash, no jumping), and a row is only redrawn if it changed.
+const homeCards = {}, homeSecHtml = {};                                     // section id -> its cards last time ('' = nothing)
+const homeSecArgs = {};
 function homeSection(id, heading, wide = false) {
-  return `<section id="${id}"><h2>${heading}</h2><div class="row${wide ? ' wide-row' : ''}"><div class="spinner">Loading…</div></div></section>`;
+  homeSecArgs[id] = { heading, wide };
+  return homeSectionHtml(id);
+}
+function homeSectionHtml(id) {
+  const { heading, wide } = homeSecArgs[id], cards = homeCards[id];
+  return `<section id="${id}"${cards === '' ? ' hidden' : ''}><h2>${heading}</h2><div class="row${wide ? ' wide-row' : ''}">${cards || '<div class="spinner">Loading…</div>'}</div></section>`;
 }
 function fillSection(id, promise, render) {
   promise.then(items => {
     const sec = $('#' + id);
     if (!sec) return;
-    if (!items.length) return sec.remove();
-    sec.querySelector('.row').innerHTML = items.map(render).join('');
+    const cards = items.map(render).join('');
+    const same = cards === homeCards[id] && !sec.querySelector('.row > .spinner, .row > .empty');
+    homeCards[id] = cards;
+    homeSecHtml[id] = homeSectionHtml(id);
+    sec.hidden = !items.length;
+    if (!same && items.length) swapKeepingFocus(sec.querySelector('.row'), cards);
   }).catch(e => {
     const sec = $('#' + id);
     if (!sec) return;
-    if (e instanceof OfflineError) return sec.remove();          // the offline banner explains it
+    if (e instanceof OfflineError) { if (!homeCards[id]) sec.hidden = true; return; }   // the offline banner explains it
+    if (homeCards[id]) return;                                    // (keep showing what it had)
     sec.querySelector('.row').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
   });
+}
+
+// ---- keeping your place (the highlight on the TV / with a controller) when things are redrawn
+const cardSel = el => {
+  for (const a of ['jf', 'key', 'ytPlay', 'ytShow']) if (el?.dataset?.[a])
+    return `[data-${a.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(el.dataset[a])}"]`;
+  return null;
+};
+let lastPlace = null;                                     // the last card you were on: {sec, sel, i}
+document.addEventListener('focusin', e => notePlace(e.target));
+function notePlace(el) {
+  const c = el?.closest?.('#view .card, #view .tv-hero button');
+  if (!c) return;
+  const sec = c.closest('section');
+  lastPlace = { sec: sec?.id, sel: cardSel(c), i: sec ? [...sec.querySelectorAll('.card, .tv-hero button')].indexOf(c) : -1 };
+}
+const focusLost = () => !document.activeElement || document.activeElement === document.body || !document.activeElement.offsetParent;
+// Put the highlight back where you were (the same card, else the one in the same place)
+function refocusPage(root = view) {
+  if (!padNav() || !focusLost() || !playerClosed() || !$('#modal').classList.contains('hidden') || !lastPlace) return;
+  const sec = lastPlace.sec ? root.querySelector('#' + CSS.escape(lastPlace.sec)) || (root.id === lastPlace.sec ? root : null) : null;
+  const box = sec || root;
+  const cards = [...box.querySelectorAll('.card, .tv-hero button')];
+  const el = (lastPlace.sel && box.querySelector(lastPlace.sel)) || cards[Math.min(Math.max(lastPlace.i, 0), cards.length - 1)];
+  if (el && !el.closest('[hidden]')) focusOn(el);
+}
+const focusOn = el => {
+  if (!el.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.tabIndex = 0;   // (just drawn: not marked yet)
+  (window.mhFocus || (x => x.focus({ preventScroll: true })))(el);
+};
+const playerClosed = () => !(typeof playerOpen === 'function' && playerOpen()) && !(typeof ytNow !== 'undefined' && ytNow);
+// Replace what's in a row, keeping the highlight and how far it was scrolled sideways
+function swapKeepingFocus(box, html) {
+  const a = document.activeElement;
+  const inside = a && box.contains(a);
+  const sel = inside ? cardSel(a.closest('.card')) : null;
+  const i = inside ? [...box.querySelectorAll('.card')].indexOf(a.closest('.card')) : -1;
+  const left = box.scrollLeft;
+  box.innerHTML = html;
+  box.scrollLeft = left;
+  if (inside) {
+    const cards = [...box.querySelectorAll('.card')];
+    const el = (sel && box.querySelector(sel)) || cards[Math.min(Math.max(i, 0), cards.length - 1)];
+    if (el) { if (!el.hasAttribute('tabindex')) el.tabIndex = 0; el.focus({ preventScroll: true }); }
+  } else refocusPage(box.closest('section') || box);
 }
 async function jfResume() {
   const userId = await jfUserId();
@@ -515,7 +574,12 @@ function hideItems(kind, ids) {
   saveState();
   ids.forEach(id => document.querySelectorAll(`[data-hide="${kind}"][data-hide-id="${CSS.escape(id)}"]`).forEach(b => b.closest('.card')?.remove()));
   const sec = $('#' + section);
-  if (sec && !sec.querySelector('.card')) sec.remove();
+  if (sec) {                                              // (so the next redraw of Home doesn't bring them back for a moment)
+    if (!sec.querySelector('.card')) sec.hidden = true;
+    homeCards[section] = sec.querySelector('.card') ? sec.querySelector('.row').innerHTML : '';
+    if (homeSecArgs[section]) homeSecHtml[section] = homeSectionHtml(section);
+  }
+  refocusPage();                                          // (onto the card that took its place)
   toast(ids.length === 1 ? `Removed from ${label}` : `Cleared ${ids.length} from ${label}`);
 }
 const hideWatched = ids => hideItems('watched', ids);
@@ -526,25 +590,45 @@ const jfRecentlyWatched = () => jfItems({
 async function renderHome() {
   const watching = state.watchlist.filter(w => w.status === 'watching');
   const want = state.watchlist.filter(w => w.status === 'want');
-  const listRow = (heading, items) => items.length
-    ? `<section><h2>${heading}</h2><div class="row">${remember(items).map(i => tmdbCard(i)).join('')}</div></section>` : '';
+  const listRow = (id, heading, items) => items.length
+    ? `<section id="${id}"><h2>${heading}</h2><div class="row">${remember(items).map(i => tmdbCard(i)).join('')}</div></section>` : '';
   const rows = {
     resume: () => hasJf() && homeSection('sec-resume', `${HOME_ROWS.resume} <button class="link-btn" data-clear="resume" title="Hide everything in this row (your place in each is kept)">Clear all</button>`, true),
     nextup: () => hasJf() && homeSection('sec-nextup', `${HOME_ROWS.nextup} <button class="link-btn" data-clear="nextup" title="Hide everything in this row (each comes back once you watch more of that show)">Clear all</button>`, true),
-    watching: () => listRow(HOME_ROWS.watching, watching),
-    want: () => listRow(HOME_ROWS.want, want.slice(0, 12)),
+    watching: () => listRow('sec-watching', HOME_ROWS.watching, watching),
+    want: () => listRow('sec-want', HOME_ROWS.want, want.slice(0, 12)),
     recent: () => hasJf() && homeSection('sec-recent', HOME_ROWS.recent),
     watched: () => hasJf() && homeSection('sec-watched', `${HOME_ROWS.watched} <button class="link-btn" data-clear="watched" title="Hide everything in this row (your watch history isn't changed)">Clear all</button>`, true),
     recs: () => (hasJf() || hasTmdb()) && homeSection('sec-recs', HOME_ROWS.recs),
     trending: () => hasTmdb() && homeSection('sec-trending', HOME_ROWS.trending),
   };
   const on = state.prefs.homeRows.filter(r => r.on).map(r => r.id);
-  let html = '<h1>Home</h1>';
-  if (!hasTmdb()) html += setupCallout();
-  html += on.map(id => rows[id]() || '').join('');
-  if (!on.length) html += '<div class="empty">All Home rows are turned off. Turn some back on in Settings → Appearance.</div>';
-  view.innerHTML = html;
-  fillBadges([...(on.includes('watching') ? watching : []), ...(on.includes('want') ? want.slice(0, 12) : [])]);
+  const parts = on.map(id => [`sec-${id}`, rows[id]() || '']);
+  const layout = JSON.stringify([hasTmdb(), parts.map(([id, h]) => h && id)]);
+  if ($('#home-title') && view.dataset.homeLayout === layout) {
+    // Home is already showing (you're back from a video): redraw only the rows that changed
+    const changed = [];
+    for (const [id, h] of parts) {
+      if (!h || homeSecHtml[id] === h) continue;
+      const old = $('#' + id);
+      homeSecHtml[id] = h;
+      if (!old) continue;
+      const t = document.createElement('template'); t.innerHTML = h;
+      old.replaceWith(t.content.firstElementChild);
+      changed.push(id);
+    }
+    refocusPage();
+    fillBadges([...(changed.includes('sec-watching') ? watching : []), ...(changed.includes('sec-want') ? want.slice(0, 12) : [])]);
+  } else {
+    let html = '<h1 id="home-title">Home</h1>';
+    if (!hasTmdb()) html += setupCallout();
+    html += parts.map(([id, h]) => { homeSecHtml[id] = h; return h; }).join('');
+    if (!on.length) html += '<div class="empty">All Home rows are turned off. Turn some back on in Settings → Appearance.</div>';
+    view.innerHTML = html;
+    view.dataset.homeLayout = layout;
+    refocusPage();
+    fillBadges([...(on.includes('watching') ? watching : []), ...(on.includes('want') ? want.slice(0, 12) : [])]);
+  }
 
   if (hasJf()) {
     // (with the YouTube shows' episodes mixed in, most recent first)
@@ -780,6 +864,7 @@ function renderWatchlist() {
     ${showRecs ? '<div id="wl-recs"></div>' : ''}
     <div id="wl-empty"></div>`;
   fillBadges(items);
+  refocusPage();                                          // (back from a video: the highlight goes back where it was)
 
   if (showRecs) renderRecommendations();
   // Server shows count towards the tab numbers, whichever tab is open
