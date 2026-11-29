@@ -84,7 +84,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-tools xvfb
+          sudo apt-get install -y -q python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-tools xvfb
           mkdir t && tar -xzf KamenRiderHub-linux.tar.gz -C t
           ./t/KamenRiderHub/install.sh
           test -f ~/.local/share/applications/mediahub.desktop
