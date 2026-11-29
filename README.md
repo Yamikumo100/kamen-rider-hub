@@ -8,7 +8,7 @@ It runs on a Linux laptop and is used from the laptop, a phone and a Google TV:
 | Desktop app (Linux) | `mediahub.py`, `ui/` | GTK/WebKit window with the web interface |
 | Desktop app (Windows) | `mediahub_windows.py`, `windows/` | The same interface in an Edge WebView2 window |
 | TV / phone server | `tv_server.py` | Serves the same interface on port 8097 to the TV and phone, behind an access key |
-| Phone app | `android-phone/` | Android app that shows the hub over Wi-Fi or Tailscale |
+| Phone app | `android-phone/` | Android app that shows the hub over Wi-Fi or Tailscale ([how to build it](android-phone/README.md)) |
 | TV launcher | `tv-launcher/` | Google TV home screen, plus remote-button remaps, a Sources menu and a Quick settings panel |
 | Your videos | Jellyfin | See [SETUP-JELLYFIN.md](SETUP-JELLYFIN.md) |
 
@@ -112,12 +112,14 @@ git. Copy [local.properties.example](local.properties.example) to
 `android-phone/local.properties` and `tv-launcher/local.properties` and fill them in.
 The key is created by `tv_server.py` the first time it runs, in `~/.config/mediahub/tv-token`.
 
+Build and install the phone app: see [android-phone/README.md](android-phone/README.md).
+
 Build and install the TV launcher with `bash tv-launcher/update-tv.sh`
 (set `TV=ip:port` for your TV's adb address). See [tv-launcher/README.md](tv-launcher/README.md).
 
-The app's logo (`ui/logo.svg`, `ui/icon.ico`) is included. Other official artwork (show posters,
-console banners, the phone and TV app icons) isn't. Add your own images at the same paths: `ui/posters/`,
-`android-phone/app/src/main/assets/logo.svg`, the phone app icons (`android-phone/app/src/main/res/mipmap-*/`) and `tv-launcher/app/src/main/res/drawable-nodpi/`.
+The app's logo is included (`ui/logo.svg`, `ui/icon.ico` and the phone app's icons). Other official
+artwork (show posters, console banners, the TV launcher's images) isn't. Add your own images at the same
+paths: `ui/posters/` and `tv-launcher/app/src/main/res/drawable-nodpi/`.
 
 ## Files
 
