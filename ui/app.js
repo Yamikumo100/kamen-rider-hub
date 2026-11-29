@@ -416,13 +416,29 @@ async function fillBadges(items) {
 /* =========================================================================
    Views
    ========================================================================= */
+/* ---- motion: pictures fade in, pages glide in (style.css has the rest) */
+const FADE_IMG = '.card .poster img, .episode img, .provider img';
+document.addEventListener('load', e => { if (e.target.matches?.(FADE_IMG)) e.target.classList.add('in'); }, true);
+document.addEventListener('error', e => { if (e.target.matches?.(FADE_IMG)) e.target.classList.add('in'); }, true);
+// (already in the browser's memory, e.g. a row redrawn after a video: no fade, it's simply there)
+new MutationObserver(list => {
+  for (const m of list) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    for (const img of n.matches(FADE_IMG) ? [n] : n.querySelectorAll(FADE_IMG)) if (img.complete) img.classList.add('in');
+  }
+}).observe(document.body, { childList: true, subtree: true });
+function glideIn(el) {
+  el.classList.remove('glide-in');
+  void el.offsetWidth;                                     // (restart the animation)
+  el.classList.add('glide-in');
+}
 let currentView = 'home';
 function setNav(name) {
   currentView = name;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
 }
 function show(name) {
-  if (name !== currentView) view.scrollTop = 0;        // (a new page starts at the top)
+  if (name !== currentView) { view.scrollTop = 0; glideIn(view); }   // (a new page starts at the top)
   setNav(name);
   ({ home: renderHome, watchlist: renderWatchlist, server: renderServer, history: renderHistory, services: renderServices, settings: renderSettings }[name])();
 }
@@ -467,20 +483,23 @@ function jfWideCard(it, opts = {}) {
 // away (no "Loading…" flash, no jumping), and a row is only redrawn if it changed.
 const homeCards = {}, homeSecHtml = {};                                     // section id -> its cards last time ('' = nothing)
 const homeSecArgs = {};
+// Grey cards in the shape of the real ones while a row loads (so nothing jumps when they arrive)
+const skeletons = (wide = false, n = wide ? 4 : 6) =>
+  Array.from({ length: n }, (_, i) => `<div class="skel${wide ? ' wide' : ''}" style="animation-delay:${i * 90}ms" aria-hidden="true"><div class="skel-poster"></div><div class="skel-line"></div><div class="skel-line short"></div></div>`).join('');
 function homeSection(id, heading, wide = false) {
   homeSecArgs[id] = { heading, wide };
   return homeSectionHtml(id);
 }
 function homeSectionHtml(id) {
   const { heading, wide } = homeSecArgs[id], cards = homeCards[id];
-  return `<section id="${id}"${cards === '' ? ' hidden' : ''}><h2>${heading}</h2><div class="row${wide ? ' wide-row' : ''}">${cards || '<div class="spinner">Loading…</div>'}</div></section>`;
+  return `<section id="${id}"${cards === '' ? ' hidden' : ''}><h2>${heading}</h2><div class="row${wide ? ' wide-row' : ''}">${cards || skeletons(wide)}</div></section>`;
 }
 function fillSection(id, promise, render) {
   promise.then(items => {
     const sec = $('#' + id);
     if (!sec) return;
     const cards = items.map(render).join('');
-    const same = cards === homeCards[id] && !sec.querySelector('.row > .spinner, .row > .empty');
+    const same = cards === homeCards[id] && !sec.querySelector('.row > .spinner, .row > .skel, .row > .empty');
     homeCards[id] = cards;
     homeSecHtml[id] = homeSectionHtml(id);
     sec.hidden = !items.length;
@@ -671,9 +690,9 @@ async function renderHome() {
 async function renderSearch(q) {
   setNav('');
   view.innerHTML = `<h1>Results for “${esc(q)}”</h1>
-    ${hasJf() ? '<h2>On your server <small>plays right here</small></h2><div class="row" id="sr-jf"><div class="spinner">Searching…</div></div>' : ''}
+    ${hasJf() ? '<h2>On your server <small>plays right here</small></h2><div class="row" id="sr-jf">${skeletons()}</div>' : ''}
     <h2>Movies & shows <small>badges show which of your services stream it</small></h2>
-    <div class="row" id="sr-tmdb">${hasTmdb() ? '<div class="spinner">Searching…</div>' : ''}</div>`;
+    <div class="row" id="sr-tmdb">${hasTmdb() ? skeletons() : ''}</div>`;
   if (!hasTmdb()) $('#sr-tmdb').outerHTML = setupCallout();
 
   if (hasJf()) {
@@ -960,8 +979,8 @@ async function renderServer() {
     </div>
     ${isTV ? '<div class="tabs srv-series-chips" id="srv-series-chips" role="group" aria-label="Series"></div>' : ''}
     <div id="srv-empty"></div>
-    <h2>Shows</h2><div class="row" id="jf-shows"><div class="spinner">Loading…</div></div>
-    <h2>Movies</h2><div class="row" id="jf-movies"><div class="spinner">Loading…</div></div>`;
+    <h2>Shows</h2><div class="row" id="jf-shows">${skeletons()}</div>
+    <h2>Movies</h2><div class="row" id="jf-movies">${skeletons()}</div>`;
   const [shows, movies] = await Promise.all([
     jfItems({ IncludeItemTypes: 'Series', SortBy: 'SortName', Limit: 300 }).catch(e => e),
     jfMoviesWithCollections().catch(e => e),
