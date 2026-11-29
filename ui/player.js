@@ -411,17 +411,20 @@ function titleHtml(item, name = '') {
   return `<b>${esc(item.Name)}</b>`;
 }
 
-let dragging = false, dragTime = 0;
+let dragging = false, dragTime = 0, lastPct = '', lastLeft = null, lastBuf = '';
 function renderProgress() {
   const dur = total();
   const t = dragging ? dragTime : now();
   const pct = dur ? Math.min(100, (t / dur) * 100) : 0;
-  $('#p-played').style.width = pct + '%';
-  $('#p-knob').style.left = pct + '%';
-  $('#p-remaining').textContent = dur ? fmtTime(dur - t) : '';
+  // (60 times a second: only touch the page when something you'd see has changed)
+  const w = pct.toFixed(2) + '%';
+  if (w !== lastPct) { lastPct = w; $('#p-played').style.width = w; $('#p-knob').style.left = w; }
+  const left = dur ? fmtTime(dur - t) : '';
+  if (left !== lastLeft) { lastLeft = left; $('#p-remaining').textContent = left; }
   if (playing && video.buffered.length && dur) {
     const end = playing.offset + video.buffered.end(video.buffered.length - 1);
-    $('#p-buffer').style.width = Math.min(100, (end / dur) * 100) + '%';
+    const b = Math.min(100, (end / dur) * 100).toFixed(1) + '%';
+    if (b !== lastBuf) { lastBuf = b; $('#p-buffer').style.width = b; }
   }
 }
 

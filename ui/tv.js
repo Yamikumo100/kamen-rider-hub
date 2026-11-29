@@ -47,7 +47,15 @@
   document.addEventListener('focusout', e => stopTyping(e.target), true);
   $('#search-form').addEventListener('submit', () => { if (!padNav()) return; const s = $('#search'); stopTyping(s); s.blur(); setTimeout(() => move('down'), 300); });
 
-  new MutationObserver(() => { makeFocusable(document); guardTextBoxes(document); }).observe(document.body, { childList: true, subtree: true });
+  // (only look at what was just added: the player changes its clock many times a second)
+  new MutationObserver(list => {
+    for (const m of list) for (const r of m.addedNodes) {
+      if (r.nodeType !== 1 || !r.isConnected) continue;
+      if (r.matches('.card, .episode, .provider.mine, .p-panel li') && !r.hasAttribute('tabindex')) r.tabIndex = 0;
+      makeFocusable(r); guardTextBoxes(r);
+      if (isTV && isTextBox(r) && !r.dataset.editing) r.readOnly = true;
+    }
+  }).observe(document.body, { childList: true, subtree: true });
   makeFocusable(document);
   guardTextBoxes(document);
 
@@ -64,9 +72,14 @@
     if (!$('#modal').classList.contains('hidden')) return $('#modal');
     return document.body;
   }
+  // (worked out once per button press: measuring everything on the page twice made held buttons stutter)
+  let cand = null;
   function candidates() {
+    if (cand) return cand;
     // (the hover-only ↺ / ✕ buttons on cards are skipped; on the TV they're reached with the Menu key)
-    return [...scope().querySelectorAll(MOVABLE)].filter(el => visible(el) && !el.closest('.hidden') && !el.closest('.card-actions'));
+    cand = [...scope().querySelectorAll(MOVABLE)].filter(el => !el.closest('.hidden, .card-actions, [hidden]') && visible(el));
+    queueMicrotask(() => { cand = null; });
+    return cand;
   }
 
   function move(dir) {
@@ -97,14 +110,20 @@
     return false;
   }
   // Scroll the page (not the row) so `target` sits in the middle; one smooth scroll at a time
+  // Holding a direction down: jump straight there (smooth scrolls that keep restarting look jerky)
+  let lastMoveAt = 0, how = 'smooth';
   function scrollPageTo(target) {
     const v = $('#view');
     const r = target.getBoundingClientRect(), vr = v.getBoundingClientRect();
     const top = v.scrollTop + (r.top - vr.top) - Math.max(20, (v.clientHeight - r.height) / 2);
-    v.scrollTo({ top: Math.min(Math.max(0, top), v.scrollHeight - v.clientHeight), behavior: 'smooth' });
+    v.scrollTo({ top: Math.min(Math.max(0, top), v.scrollHeight - v.clientHeight), behavior: how });
   }
   function focusEl(el) {
+    const t = performance.now();
+    how = t - lastMoveAt < 200 ? 'auto' : 'smooth';
+    lastMoveAt = t;
     el.focus({ preventScroll: true });
+    notePlace(el);
     const v = $('#view');
     const inPage = !!el.closest('#view') && $('#modal').classList.contains('hidden');
     // Is this the last thing on the page you can highlight? Then show the very bottom.
@@ -115,12 +134,12 @@
     if (row) {
       // Sideways: keep a little of the previous card visible, like Netflix
       const r = el.getBoundingClientRect(), rr = row.getBoundingClientRect();
-      if (r.left < rr.left + 40 || r.right > rr.right - 40) row.scrollBy({ left: r.left - rr.left - 60, behavior: 'smooth' });
+      if (r.left < rr.left + 40 || r.right > rr.right - 40) row.scrollBy({ left: r.left - rr.left - 60, behavior: how });
     }
     // (smooth-scrolling past the end makes Chromium not scroll at all, so aim exactly at the bottom)
-    if (isLast) v.scrollTo({ top: v.scrollHeight - v.clientHeight, behavior: 'smooth' });
+    if (isLast) v.scrollTo({ top: v.scrollHeight - v.clientHeight, behavior: how });
     else if (row) scrollPageTo(el);                               // up/down in a grid: keep the card centred
-    else if (el.closest('.tv-hero')) v.scrollTo({ top: 0, behavior: 'smooth' });
+    else if (el.closest('.tv-hero')) v.scrollTo({ top: 0, behavior: how });
     else if (el.closest('#view')) scrollPageTo(el);
     else el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (playerOpen()) wakeUi();
@@ -224,18 +243,32 @@
   document.body.dataset.page = currentView;
 
   const renderHomeOriginal = renderHome;
+  let heroHtml = '';                                       // (shown straight away next time, then updated)
   renderHome = async function () {
     await renderHomeOriginal();
-    if (hasJf()) buildHero().catch(e => console.warn('hero', e.message));
+    if (!hasJf()) return;
+    if (heroHtml && !$('#tv-hero')) putHero(heroHtml);
+    buildHero().catch(e => console.warn('hero', e.message));
   };
+  function putHero(html) {
+    const old = $('#tv-hero');
+    const had = !!old && old.contains(document.activeElement);
+    const t = document.createElement('template'); t.innerHTML = html;
+    if (old) old.replaceWith(t.content.firstElementChild); else view.prepend(t.content.firstElementChild);
+    if (had || focusLost()) refocusPage();                 // (back where you were, e.g. on "All episodes")
+    const a = document.activeElement;
+    if (had && !$('#tv-hero').contains(a)) $('.tv-hero-play').focus({ preventScroll: true });
+    else if (focusLost() || (!old && a.closest('#view') && !lastPlace)) $('.tv-hero-play').focus({ preventScroll: true });
+  }
 
   // Big panel at the top of Home: what to watch next, with its picture and a Play button
   async function buildHero() {
     const userId = await jfUserId();
     const pick = (await jfResume().catch(() => []))[0] || (await jfNextUpVisible().catch(() => []))[0];
-    if (!pick || currentView !== 'home' || $('#tv-hero')) return;
+    if (currentView !== 'home') return;
+    if (!pick) { heroHtml = ''; $('#tv-hero')?.remove(); return; }
     const it = (await jf('/Items', { userId, ids: pick.Id, Fields: 'Overview' }).catch(() => ({}))).Items?.[0] || pick;
-    if (currentView !== 'home' || $('#tv-hero')) return;
+    if (currentView !== 'home' || !$('#home-title')) return;
     const isEp = it.Type === 'Episode';
     const pct = Math.min(100, it.UserData?.PlayedPercentage || 0);
     const minsLeft = pct && it.RunTimeTicks ? Math.max(1, Math.round((it.RunTimeTicks - (it.UserData?.PlaybackPositionTicks || 0)) / 6e8)) : 0;
@@ -255,9 +288,9 @@
         </div>
       </div>
     </section>`;
-    view.insertAdjacentHTML('afterbegin', html);
-    const a = document.activeElement;
-    if (!a || a === document.body || a.closest('#view')) $('.tv-hero-play').focus({ preventScroll: true });
+    if (html === heroHtml && $('#tv-hero')) return;          // (nothing changed: leave it alone)
+    heroHtml = html;
+    putHero(html);
   }
 
 
