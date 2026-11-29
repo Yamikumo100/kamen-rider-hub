@@ -28,6 +28,13 @@ plays inside the app.
 
 Nothing to install. It uses Python, GTK and WebKit, which come with Zorin OS.
 
+**Download:** get `KamenRiderHub-linux.tar.gz` from the
+[Releases page](https://github.com/Yamikumo100/kamen-rider-hub/releases), unpack it and run
+`./install.sh` in that folder. It checks for the system parts it needs (offering to install them),
+copies the app to `~/.local/share/kamen-rider-hub` and adds it to your app menu.
+
+**From the source code:**
+
 ```bash
 python3 mediahub.py
 ```
@@ -40,14 +47,15 @@ bash install-desktop-entry.sh
 
 ## Windows
 
-Download `KamenRiderHub-windows.zip` from the Actions tab (the **Windows build** workflow,
-or the Releases page for a version tag), unzip it and open `KamenRiderHub.exe`.
+Download `KamenRiderHub-windows.zip` from the
+[Releases page](https://github.com/Yamikumo100/kamen-rider-hub/releases), unzip it and open
+`KamenRiderHub.exe` in the unzipped folder.
 
 To run from the source code instead, install Python from python.org and double-click
 `windows/run-from-source.bat`.
 
-**Building on your own PC** (includes the artwork that isn't on GitHub, so the .exe has the logo
-as its icon): with SSH into the PC set up, run on the laptop
+**Building on your own PC** (also includes the show posters that aren't on GitHub):
+with SSH into the PC set up, run on the laptop
 
 ```bash
 WINPC=user@pc-address bash windows/build-on-pc.sh
@@ -107,8 +115,8 @@ The key is created by `tv_server.py` the first time it runs, in `~/.config/media
 Build and install the TV launcher with `bash tv-launcher/update-tv.sh`
 (set `TV=ip:port` for your TV's adb address). See [tv-launcher/README.md](tv-launcher/README.md).
 
-Official artwork (show posters, the series emblem, console banners) isn't included in
-this repository. Add your own images at the same paths: `ui/posters/`, `ui/logo.svg`,
+The app's logo (`ui/logo.svg`, `ui/icon.ico`) is included. Other official artwork (show posters,
+console banners, the phone and TV app icons) isn't. Add your own images at the same paths: `ui/posters/`,
 `android-phone/app/src/main/assets/logo.svg`, the phone app icons (`android-phone/app/src/main/res/mipmap-*/`) and `tv-launcher/app/src/main/res/drawable-nodpi/`.
 
 ## Files
@@ -119,7 +127,8 @@ this repository. Add your own images at the same paths: `ui/posters/`, `ui/logo.
 | `mediahub_windows.py` | The Windows desktop window (pywebview) |
 | `hub_core.py` | The bridge's commands, shared by the Linux and Windows apps |
 | `ui/gamepad.js` | Game controller support |
-| `.github/workflows/windows.yml` | Builds the Windows .exe on GitHub |
+| `.github/workflows/build.yml` | Builds the Windows and Linux downloads on GitHub |
+| `linux/install.sh` | The Linux download's installer |
 | `ui/` | The interface (`app.js`, `style.css`, `tv.js` for remote control, `history.js`, `youtube.js`, `player.js`) |
 | `tv_server.py` | Serves the interface to the TV and phone |
 | `youtube_feed.py` | Reads public YouTube channel feeds for the free episodes |

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and installs the Windows version ON your Windows PC, from this computer, over SSH.
-# Unlike the GitHub build, it includes the artwork that isn't on GitHub (the logo as the
-# .exe's icon, show posters), straight from this folder.
+# Unlike the GitHub build, it also includes the show posters that aren't on GitHub,
+# straight from this folder.
 #
 #   WINPC=user@pc-address bash windows/build-on-pc.sh
 #
