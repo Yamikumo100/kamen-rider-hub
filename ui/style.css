@@ -665,3 +665,59 @@ body.pad:not(.tv) { cursor: none; }
 /* Windows app: TV mode / PC mode switch at the bottom of the menu */
 .mode-switch { margin-top: 14px; opacity: .75; font-size: 14px; }
 .mode-switch:hover, .mode-switch:focus { opacity: 1; }
+
+/* ---- motion: quick and light (only fades and moves, so the TV keeps up) */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); }
+
+/* pictures fade in as they arrive instead of popping in */
+.card .poster img, .episode img, .provider img { opacity: 0; transition: opacity .35s var(--ease); }
+.card .poster img.in, .episode img.in, .provider img.in { opacity: 1; }
+
+/* switching pages: the new page glides up into place */
+#view.glide-in { animation: glideIn .28s var(--ease); }
+@keyframes glideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* cards, tiles, buttons and the menu ease between states */
+.card .poster { transition: transform .22s var(--ease), border-color .22s, box-shadow .22s var(--ease); }
+.card:hover .poster { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+.card:active .poster { transform: translateY(-1px) scale(.98); transition-duration: .08s; }
+.play-hover, .card-actions { transition: opacity .2s var(--ease); }
+.tile { transition: transform .22s var(--ease), filter .22s; }
+.tile:hover { transform: translateY(-4px); }
+.tile:active { transform: scale(.97); transition-duration: .08s; }
+.btn { transition: background-color .18s, border-color .18s, color .18s, transform .12s var(--ease); }
+.btn:active { transform: scale(.96); }
+nav button { transition: background-color .2s, color .2s, box-shadow .2s; }
+.episode { transition: background-color .2s, outline-color .2s; }
+body.tv .card, body.pad:not(.tv) .card { transition: transform .22s var(--ease); }
+body.tv .card .poster { transition: box-shadow .22s var(--ease), border-color .22s; }
+body.tv .tile, body.tv .p-btn { transition: transform .2s var(--ease); }
+
+/* pop-ups (details, episodes) fade in and grow slightly into place */
+.modal:not(.hidden) { animation: fadeIn .2s ease-out; }
+.modal:not(.hidden) .modal-card { animation: popIn .26s var(--ease); }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+/* messages slide up from the bottom */
+.toast:not(.hidden) { animation: toastIn .3s var(--ease); }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 14px); } }
+
+/* rows that are still loading: grey cards the same shape as the real ones */
+.skel { min-width: 0; animation: skelIn .3s var(--ease) both; }
+.skel-poster { aspect-ratio: 2/3; border-radius: var(--radius); background: var(--panel-2); animation: pulse 1.4s ease-in-out infinite; }
+.skel.wide .skel-poster { aspect-ratio: 16/9; }
+.skel-line { height: 11px; margin-top: 9px; width: 80%; border-radius: 6px; background: var(--panel-2); animation: pulse 1.4s ease-in-out infinite; }
+.skel-line.short { width: 45%; margin-top: 6px; }
+.wide-row .skel:not(.wide) .skel-poster { aspect-ratio: 16/9; }
+@keyframes pulse { 50% { opacity: .45; } }
+@keyframes skelIn { from { opacity: 0; } }
+/* real cards fade in where the grey ones were */
+.row > .card { animation: cardIn .3s var(--ease) both; }
+@keyframes cardIn { from { opacity: 0; } }
+
+/* if your computer is set to reduce motion, keep things still */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .card .poster img, .episode img, .provider img { opacity: 1; }
+}
