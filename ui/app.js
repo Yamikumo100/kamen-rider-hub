@@ -418,19 +418,30 @@ async function fillBadges(items) {
    ========================================================================= */
 /* ---- motion: pictures fade in, pages glide in (style.css has the rest) */
 const FADE_IMG = '.card .poster img, .episode img, .provider img';
-document.addEventListener('load', e => { if (e.target.matches?.(FADE_IMG)) e.target.classList.add('in'); }, true);
-document.addEventListener('error', e => { if (e.target.matches?.(FADE_IMG)) e.target.classList.add('in'); }, true);
-// (already in the browser's memory, e.g. a row redrawn after a video: no fade, it's simply there)
+// A picture that's still loading waits hidden ('wait'), then fades in ('in') once it arrives. Pictures are
+// visible by default, so one that's already loaded (or anything this misses) just shows.
 new MutationObserver(list => {
   for (const m of list) for (const n of m.addedNodes) {
     if (n.nodeType !== 1) continue;
-    for (const img of n.matches(FADE_IMG) ? [n] : n.querySelectorAll(FADE_IMG)) if (img.complete) img.classList.add('in');
+    for (const img of n.matches(FADE_IMG) ? [n] : n.querySelectorAll(FADE_IMG)) if (!img.complete) img.classList.add('wait');
   }
 }).observe(document.body, { childList: true, subtree: true });
+const arrived = e => {
+  const img = e.target;
+  if (!img.classList?.contains('wait')) return;
+  img.classList.replace('wait', 'in');
+  setTimeout(() => img.classList.remove('in'), 450);       // (never left mid-fade if animations are paused)
+};
+document.addEventListener('load', arrived, true);
+document.addEventListener('error', arrived, true);
+let glideTimer;
 function glideIn(el) {
   el.classList.remove('glide-in');
   void el.offsetWidth;                                     // (restart the animation)
   el.classList.add('glide-in');
+  // (and take it off again afterwards, so the page can never be left mid-fade if animations are paused)
+  clearTimeout(glideTimer);
+  glideTimer = setTimeout(() => el.classList.remove('glide-in'), 400);
 }
 let currentView = 'home';
 function setNav(name) {
@@ -1724,7 +1735,7 @@ window.addEventListener('DOMContentLoaded', () => loadState().catch(e => toast('
   if (qs.get('refresh')) setTimeout(() => refreshLibrary().then(() => console.info('test: refresh finished, button:', $('#jf-refresh')?.textContent)), 800); // test mode
   if (qs.get('q')) { $('#search').value = qs.get('q'); renderSearch(qs.get('q')); } // test mode
   if (qs.get('svc')) { const svc = state.services.find(x => x.id === qs.get('svc')); if (svc) openService(svc, qs.get('svcUrl') || svc.home); } // test mode
-  if (qs.get('page')) { if (qs.get('stab')) { settingsTab = qs.get('stab'); listTab = qs.get('stab'); } show(qs.get('page')); } // test mode
+  if (qs.get('page')) { if (qs.get('stab')) { settingsTab = qs.get('stab'); listTab = qs.get('stab'); historyFranchise = qs.get('stab'); } show(qs.get('page')); } // test mode
   if (qs.get('play')) setTimeout(() => console.info('test: playback state — time', now().toFixed(1), 's, readyState', $('#video').readyState, ', paused', $('#video').paused, ', size', $('#video').videoWidth + 'x' + $('#video').videoHeight, ', mode', playing?.mode, ', subtitles', !!playing?.cues, ', offline', offline), 6500);
   if (qs.get('play')) { // test mode (see mediahub.py)
     play(qs.get('play'), 'Test playback', { seek: Number(qs.get('seek')) || 0 });

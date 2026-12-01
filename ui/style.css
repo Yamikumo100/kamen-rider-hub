@@ -670,8 +670,9 @@ body.pad:not(.tv) { cursor: none; }
 :root { --ease: cubic-bezier(.2, .8, .2, 1); }
 
 /* pictures fade in as they arrive instead of popping in */
-.card .poster img, .episode img, .provider img { opacity: 0; transition: opacity .35s var(--ease); }
-.card .poster img.in, .episode img.in, .provider img.in { opacity: 1; }
+.card .poster img.wait, .episode img.wait, .provider img.wait { opacity: 0; }
+.card .poster img.in, .episode img.in, .provider img.in { animation: imgIn .35s var(--ease); }
+@keyframes imgIn { from { opacity: 0; } }
 
 /* switching pages: the new page glides up into place */
 #view.glide-in { animation: glideIn .28s var(--ease); }
@@ -719,5 +720,5 @@ body.tv .tile, body.tv .p-btn { transition: transform .2s var(--ease); }
 /* if your computer is set to reduce motion, keep things still */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .card .poster img, .episode img, .provider img { opacity: 1; }
+  .card .poster img.wait, .episode img.wait, .provider img.wait { opacity: 1; }
 }
