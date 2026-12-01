@@ -7,6 +7,10 @@
    open their details page (where to stream them).
    Posters come from TMDB (looked up by name + year, remembered in state.cache.history).
    ========================================================================= */
+// Entries: SENTAI(...) is a series (any franchise, despite the name), MOVIE(...) a film.
+// Premises come from TMDB (first sentence) unless written here.
+const SENTAI = (name, year, extra = {}) => ({ name, year, ...extra });
+const MOVIE = (name, year, extra = {}) => ({ name, year, type: 'movie', ...extra });
 const RIDER_ERAS = [
   {
     id: 'showa', name: 'Showa era', years: '1971–1989',
@@ -70,6 +74,19 @@ const RIDER_ERAS = [
     ],
   },
   {
+    id: 'shin', name: 'Reimaginings', years: '1992–2023',
+    intro: `Alongside the yearly series, Toei has retold the original Riders for older audiences: darker, more
+      grown-up versions of the 1971 story and of Black, culminating in Hideaki Anno's Shin Kamen Rider for the
+      franchise's 50th anniversary.`,
+    series: [
+      MOVIE('Shin Kamen Rider: Prologue', 1992, { label: 'Shin Kamen Rider: Prologue', premise: 'A 20th-anniversary horror take: a young man is mutated with grasshopper genes in a secret experiment, and hunted by the organisation that made him.' }),
+      MOVIE('Kamen Rider: The First', 2005, { label: 'The First', premise: 'A modern retelling of the 1971 original: Takeshi Hongo and Hayato Ichimonji, cyborgs made by Shocker, in a darker and more romantic story.' }),
+      MOVIE('Kamen Rider: The Next', 2007, { label: 'The Next', premise: 'The sequel to The First, retelling V3: Hongo, now a teacher, and Shiro Kazami face Shocker in a story with a horror edge.' }),
+      SENTAI('Kamen Rider Black Sun', 2022, { label: 'Black Sun', premise: 'An adult reimagining of Black made for Prime Video: in a Japan where humans and kaijin live side by side amid discrimination, two men raised as rivals clash for 50 years.' }),
+      MOVIE('Shin Kamen Rider', 2023, { label: 'Shin Kamen Rider', premise: 'Hideaki Anno (Evangelion, Shin Godzilla) writes and directs a retelling of the 1971 original: Takeshi Hongo, augmented by SHOCKER, escapes with Ruriko Midorikawa and fights its Augments. The 50th-anniversary film.' }),
+    ],
+  },
+  {
     id: 'west', name: 'Localized versions', years: '1995 & 2009',
     intro: `Kamen Rider has twice been remade for English-speaking audiences, re-using the Japanese suit and fight
       footage with new American actors and stories (the same approach as Power Rangers). Neither is as well-loved as
@@ -82,7 +99,6 @@ const RIDER_ERAS = [
 ];
 
 // Super Sentai: premises come from TMDB (first sentence) unless written here
-const SENTAI = (name, year, extra = {}) => ({ name, year, ...extra });
 const SENTAI_ERAS = [
   {
     id: 'showa', name: 'Showa era', years: '1975–1988',
@@ -112,9 +128,10 @@ const SENTAI_ERAS = [
       SENTAI('Kaitou Sentai Lupinranger VS Keisatsu Sentai Patranger', 2018)],
   },
   {
-    id: 'reiwa', name: 'Reiwa era', years: '2019–now',
+    id: 'reiwa', name: 'Reiwa era', years: '2019–2026',
     intro: `The Reiwa teams have leaned into bold, playful ideas, from knights with dinosaur robots to a team of
-      fairy-tale-inspired "avatars", while keeping the colours, the poses and the giant robots.`,
+      fairy-tale-inspired "avatars", while keeping the colours, the poses and the giant robots. After the 50th-anniversary
+      team, Gozyuger, Super Sentai went on a break in 2026, and Project R.E.D. took over its time slot.`,
     series: [SENTAI('Kishiryu Sentai Ryusoulger', 2019), SENTAI('Mashin Sentai Kiramager', 2020), SENTAI('Kikai Sentai Zenkaiger', 2021),
       SENTAI('Avataro Sentai Donbrothers', 2022), SENTAI('Ohsama Sentai King-Ohger', 2023), SENTAI('Bakuage Sentai Boonboomger', 2024),
       SENTAI('No.1 Sentai Gozyuger', 2025)],
@@ -196,6 +213,238 @@ const ULTRA_ERAS = [
   },
 ];
 
+
+const METAL_ERAS = [
+  {
+    id: 'sheriffs', name: 'Space Sheriffs', years: '1982–1984',
+    intro: `In 1982 Toei created a new kind of hero for its Kamen Rider time slot: a cyborg policeman from space in
+      gleaming silver-and-chrome armour. Space Sheriff Gavan was a hit, and two more Space Sheriffs followed, each
+      the student of the last. The shiny suits gave the whole line its fan name, the "Metal Heroes".`,
+    series: [
+      SENTAI('Space Sheriff Gavan', 1982, { premise: 'Gavan, an officer of the Galactic Union Police, is sent to Earth to stop the Space Crime Organization Makuu, while searching for his missing father.' }),
+      SENTAI('Space Sheriff Sharivan', 1983, { premise: 'Trained by Gavan, Den Iga becomes the new Space Sheriff assigned to Earth and takes on the monstrous empire Madou.' }),
+      SENTAI('Space Sheriff Shaider', 1984, { premise: 'Dai Sawamura, the third Space Sheriff, and his partner Annie fight Fuuma, an ancient empire that wants to brainwash humanity.' }),
+    ],
+  },
+  {
+    id: 'heroes', name: 'Space heroes, ninja and robots', years: '1985–1989',
+    intro: `After the Space Sheriffs, each year's Metal Hero went in a new direction: a space ranger with a giant robot,
+      a lost prince, an android with a human heart, a modern ninja and a cyborg cop. Several were huge hits outside Japan,
+      above all in Brazil.`,
+    series: [
+      SENTAI('Kyojuu Tokusou Juspion', 1985, { label: 'Juspion', search: 'Juspion', premise: 'A young space ranger raised by a wise old sage travels the galaxy with his giant robot Daileon, protecting the universe\'s rare giant beasts from the evil Satan Goth.' }),
+      SENTAI('Jikuu Senshi Spielban', 1986, { label: 'Spielban', premise: 'Spielban fights the Waller empire, which destroyed his home planet, while searching for his parents and his long-lost sister.' }),
+      SENTAI('Choujinki Metalder', 1987, { label: 'Metalder', search: 'Metalder', premise: 'An android built by a grieving scientist in the image of his son, who died in the war, discovers what it means to be human while fighting the crime empire Neros.' }),
+      SENTAI('Sekai Ninja Sen Jiraiya', 1988, { label: 'Jiraiya', premise: 'A young man raised in a ninja family becomes Jiraiya to guard an ancient treasure from an evil ninja clan and from rival ninja from around the world.' }),
+      SENTAI('Kidou Keiji Jiban', 1989, { label: 'Jiban', premise: 'A young detective killed in the line of duty is rebuilt as the cyborg police officer Jiban, fighting the bio-engineering criminals of Biolon.' }),
+    ],
+  },
+  {
+    id: 'rescue', name: 'Police, rescue and insects', years: '1990–1999',
+    intro: `In the '90s the Metal Heroes became a police and rescue force (the "Rescue Police" trilogy), then
+      robot detectives, alien-hunting cops and armoured insect warriors, before ending with two light-hearted shows
+      starring robots.`,
+    series: [
+      SENTAI('Tokkei Winspector', 1990, { label: 'Winspector', search: 'Winspector', premise: 'A special police rescue unit, a hero in a fire-proof suit and his two robot partners, save people from disasters and high-tech crime.' }),
+      SENTAI('Tokkyuu Shirei Solbrain', 1991, { label: 'Solbrain', search: 'Solbrain', premise: 'Winspector\'s successors: a bigger rescue team with new armour and robots, protecting people from disasters and crime.' }),
+      SENTAI('Tokusou Exceedraft', 1992, { label: 'Exceedraft', premise: 'Three officers of a special police squad in powered armour take on high-tech crime, and a mysterious threat behind it.' }),
+      SENTAI('Tokusou Robo Janperson', 1993, { label: 'Janperson', premise: 'A mysterious robot detective with a strong sense of justice fights the crime syndicates that use robots and cyborgs.' }),
+      SENTAI('Blue SWAT', 1994, { premise: 'A small, secret squad of officers fights invisible alien invaders, the Space Mafia, who can take over human bodies.' }),
+      SENTAI('Juukou B-Fighter', 1995, { label: 'B-Fighter', premise: 'Three young people chosen by the insects of an ancient forest become armoured B-Fighters to defend the Earth from the invading empire Jamahl.' }),
+      SENTAI('B-Fighter Kabuto', 1996, { premise: 'A new generation of insect-armoured B-Fighters takes on the Melzard clan, who want to wipe out humanity.' }),
+      SENTAI('B-Robo Kabutack', 1997, { label: 'Kabutack', premise: 'A comedy: a small beetle robot and his boy partner race other robots to collect the Star Pieces, which grant any wish.' }),
+      SENTAI('Tetsuwan Tantei Robotack', 1998, { label: 'Robotack', premise: 'A comedy: a dog-like robot detective and a group of kids solve mysteries and race rival robots for a set of treasure maps.' }),
+    ],
+  },
+  {
+    id: 'revival', name: 'Revivals', years: '2012–now',
+    intro: `Gavan returned in a 2012 film for the 30th anniversary, with a new Space Sheriff taking on the name, and
+      the Space Sheriffs later teamed up with Super Sentai heroes in the Space Squad films. In 2026 Gavan came back
+      again as Gavan Infinity, the first series of Project R.E.D. (see its own tab).`,
+    series: [
+      SENTAI('Super Space Sheriff Gavan Infinity', 2026, { label: 'Gavan Infinity', premise: 'The Space Sheriff reimagined for a new generation, and the first series of Toei\'s Project R.E.D.' }),
+    ],
+  },
+  {
+    id: 'west', name: 'Localized versions', years: '1994–1998',
+    intro: `Saban, the company behind Power Rangers, turned Metal Hero footage into American shows, combining the
+      Japanese armour and fight scenes with new teenage casts.`,
+    series: [
+      SENTAI('VR Troopers', 1994, { premise: 'Three teens become VR Troopers to stop Grimlord\'s virtual-reality invasion. Built from Metalder, Spielban and Shaider footage.' }),
+      SENTAI('Big Bad Beetleborgs', 1996, { premise: 'Three kids get wished into comic-book heroes by a phantom in a haunted mansion. Built from Juukou B-Fighter; its second season, Beetleborgs Metallix, used B-Fighter Kabuto.' }),
+    ],
+  },
+];
+
+const GODZILLA_ERAS = [
+  {
+    id: 'showa', name: 'Showa era', years: '1954–1975',
+    intro: `Toho's Godzilla (1954), directed by Ishiro Honda with effects by Eiji Tsuburaya, was a dark film about a
+      monster awakened by nuclear testing, made less than a decade after Hiroshima and Nagasaki. Its "suitmation" (an
+      actor in a monster suit, stomping through miniature cities) defined tokusatsu. Over the following 20 years
+      Godzilla went from a terror to Earth's defender, fighting a growing cast of monsters.`,
+    series: [
+      MOVIE('Godzilla', 1954, { label: 'Godzilla (Gojira)', premise: 'Hydrogen-bomb tests awaken a prehistoric monster that rises from the sea and attacks Tokyo. Serious and haunting, and the film that started it all.' }),
+      MOVIE('Godzilla Raids Again', 1955, { premise: 'A second Godzilla appears and fights the spiny Anguirus, the first of Godzilla\'s monster battles.' }),
+      MOVIE('King Kong vs. Godzilla', 1962, { premise: 'A drug company captures King Kong for publicity just as Godzilla breaks free from an iceberg. The first in colour, and a huge hit.' }),
+      MOVIE('Mothra vs. Godzilla', 1964, { premise: 'A giant egg washes ashore, and the island people\'s guardian moth Mothra must protect it from Godzilla. Often called the best of the Showa films.' }),
+      MOVIE('Ghidorah, the Three-Headed Monster', 1964, { premise: 'A three-headed space dragon arrives, and Mothra has to persuade Godzilla and Rodan to team up against it.' }),
+      MOVIE('Invasion of Astro-Monster', 1965, { premise: 'Aliens from Planet X ask to borrow Godzilla and Rodan to fight King Ghidorah, but they have other plans.' }),
+      MOVIE('Ebirah, Horror of the Deep', 1966, { premise: 'Shipwrecked young men find an island run by a terrorist group, guarded by a giant lobster, and Godzilla asleep in a cave.' }),
+      MOVIE('Son of Godzilla', 1967, { premise: 'Scientists on a tropical island watch Godzilla raise a baby, Minilla, among giant mantises and a giant spider.' }),
+      MOVIE('Destroy All Monsters', 1968, { premise: 'In 1999 the world\'s monsters live on Monster Island, until aliens take control of them and turn them loose on the world\'s cities.' }),
+      MOVIE('All Monsters Attack', 1969, { premise: 'A lonely, bullied boy dreams of visiting Monster Island and learns courage from Minilla.' }),
+      MOVIE('Godzilla vs. Hedorah', 1971, { premise: 'A monster born from pollution, Hedorah, spreads toxic sludge and smog. A psychedelic film about the environment.' }),
+      MOVIE('Godzilla vs. Gigan', 1972, { premise: 'Alien cockroaches disguised as humans use a theme park as cover to bring King Ghidorah and the cyborg Gigan to Earth.' }),
+      MOVIE('Godzilla vs. Megalon', 1973, { premise: 'An undersea kingdom sends the beetle monster Megalon against the surface world, and Godzilla teams up with the giant robot Jet Jaguar.' }),
+      MOVIE('Godzilla vs. Mechagodzilla', 1974, { premise: 'A robot copy of Godzilla, built by alien invaders, makes its first appearance. A 20th-anniversary film.' }),
+      MOVIE('Terror of Mechagodzilla', 1975, { premise: 'The aliens rebuild Mechagodzilla, and a bitter scientist adds a monster of his own. The last Showa film, directed by Ishiro Honda.' }),
+    ],
+  },
+  {
+    id: 'heisei', name: 'Heisei era', years: '1984–1995',
+    intro: `The Return of Godzilla (1984) ignored every sequel and brought back the frightening Godzilla of 1954. The
+      Heisei films that followed form one continuing story, ending with the death of Godzilla in 1995.`,
+    series: [
+      MOVIE('The Return of Godzilla', 1984, { search: 'The Return of Godzilla', premise: 'Thirty years after the first attack, a new Godzilla appears, and the Cold War superpowers argue about using nuclear weapons on Japan. (Re-edited in the US as Godzilla 1985.)' }),
+      MOVIE('Godzilla vs. Biollante', 1989, { premise: 'A scientist splices Godzilla\'s cells with a rose and his late daughter\'s DNA, creating the plant monster Biollante.' }),
+      MOVIE('Godzilla vs. King Ghidorah', 1991, { premise: 'Time travellers from the future offer to erase Godzilla from history, but their real goal is to unleash King Ghidorah.' }),
+      MOVIE('Godzilla vs. Mothra', 1992, { premise: 'A meteor uncovers Mothra\'s egg and her dark twin Battra, while Godzilla rises again.' }),
+      MOVIE('Godzilla vs. Mechagodzilla II', 1993, { premise: 'The UN builds a new Mechagodzilla to fight Godzilla, as a baby Godzilla is found on a remote island.' }),
+      MOVIE('Godzilla vs. SpaceGodzilla', 1994, { premise: 'Godzilla cells carried into space create a crystal-powered evil twin, SpaceGodzilla.' }),
+      MOVIE('Godzilla vs. Destoroyah', 1995, { premise: 'Godzilla\'s heart begins to melt down like a nuclear reactor, as the monster Destoroyah awakens from the weapon that killed the first Godzilla.' }),
+    ],
+  },
+  {
+    id: 'millennium', name: 'Millennium era', years: '1999–2004',
+    intro: `For the Millennium films Toho started over with almost every movie: each is its own sequel to the 1954
+      original. The run ended with Final Wars for Godzilla's 50th anniversary.`,
+    series: [
+      MOVIE('Godzilla 2000', 1999, { search: 'Godzilla 2000: Millennium', premise: 'A team of storm-chasing Godzilla trackers watches as an ancient alien spacecraft rises from the sea.' }),
+      MOVIE('Godzilla vs. Megaguirus', 2000, { premise: 'A special unit tests a black-hole weapon on Godzilla, and the rift it opens lets giant prehistoric dragonflies through.' }),
+      MOVIE('Godzilla, Mothra and King Ghidorah: Giant Monsters All-Out Attack', 2001, { label: 'Giant Monsters All-Out Attack', premise: 'Godzilla returns as a vengeful spirit of the war dead, and Japan\'s ancient guardian monsters rise to stop him.' }),
+      MOVIE('Godzilla Against Mechagodzilla', 2002, { premise: 'Japan builds the robot Kiryu around the bones of the first Godzilla, and its young pilot must prove herself.' }),
+      MOVIE('Godzilla: Tokyo S.O.S.', 2003, { premise: 'A direct sequel: Kiryu\'s mechanics learn that using the first Godzilla\'s bones has angered Mothra.' }),
+      MOVIE('Godzilla: Final Wars', 2004, { premise: 'Aliens unleash monsters on every major city, and a mutant soldier and his allies free Godzilla to fight them all. A 50th-anniversary film.' }),
+    ],
+  },
+  {
+    id: 'modern', name: 'Shin, anime and Minus One', years: '2016–now',
+    intro: `Shin Godzilla (2016) relaunched the Japanese films as political satire, with the Evangelion creator Hideaki
+      Anno writing and co-directing. Netflix and Toho then made an anime trilogy and series, and Takashi Yamazaki's
+      Godzilla Minus One (2023) won the Oscar for Best Visual Effects, the first ever for a Godzilla film.`,
+    series: [
+      MOVIE('Shin Godzilla', 2016, { premise: 'A creature evolves rapidly as it comes ashore in Tokyo, and Japan\'s government struggles through committee meetings and red tape to respond.' }),
+      MOVIE('Godzilla: Planet of the Monsters', 2017, { premise: 'Twenty thousand years after monsters drove humanity from Earth, survivors return from space to take their planet back. The first of three anime films.' }),
+      MOVIE('Godzilla: City on the Edge of Battle', 2018, { premise: 'The survivors find the remains of the Mechagodzilla project, now grown into an entire city.' }),
+      MOVIE('Godzilla: The Planet Eater', 2018, { premise: 'The anime trilogy ends as an alien cult summons the god-like Ghidorah to devour Godzilla and the Earth.' }),
+      SENTAI('Godzilla Singular Point', 2021, { premise: 'An anime series: a young engineer and a grad student piece together a scientific mystery as strange creatures appear around the world.' }),
+      MOVIE('Godzilla Minus One', 2023, { premise: 'In post-war Japan, a former kamikaze pilot haunted by survivor\'s guilt faces Godzilla as it bears down on a nation that has already lost everything.' }),
+    ],
+  },
+  {
+    id: 'west', name: 'Hollywood', years: '1998–now',
+    intro: `TriStar made an American Godzilla in 1998 that fans disliked. Legendary Pictures got it right in 2014,
+      starting the "MonsterVerse" shared with King Kong, which has grown to several films and the series Monarch.`,
+    series: [
+      MOVIE('Godzilla', 1998, { premise: 'A giant iguana mutated by nuclear testing makes its nest in New York City. TriStar\'s version, very different from the Japanese films.' }),
+      MOVIE('Godzilla', 2014, { premise: 'The MonsterVerse begins: as giant parasites called MUTOs awaken, Godzilla rises to restore the balance of nature.' }),
+      MOVIE('Godzilla: King of the Monsters', 2019, { premise: 'The secret agency Monarch faces Mothra, Rodan and King Ghidorah as an eco-terrorist sets the ancient monsters free.' }),
+      MOVIE('Godzilla vs. Kong', 2021, { premise: 'Godzilla and King Kong clash as an expedition into the Hollow Earth looks for the source of the monsters\' power.' }),
+      MOVIE('Godzilla x Kong: The New Empire', 2024, { premise: 'Kong finds others of his kind deep in the Hollow Earth, and has to team up with Godzilla against a new threat.' }),
+      SENTAI('Monarch: Legacy of Monsters', 2023, { premise: 'A series across two timelines, the 1950s and after 2014, following the secret organisation that tracks the monsters.' }),
+    ],
+  },
+];
+
+const GRIDMAN_ERAS = [
+  {
+    id: 'gridman', name: 'Gridman', years: '1993–2023',
+    intro: `Tsuburaya, the company behind Ultraman, made Gridman the Hyper Agent in 1993: a hero who fights computer
+      viruses inside the digital world, with three kids at a home computer as his partners. Decades later the anime studio
+      Trigger revived it, starting the "Gridman Universe".`,
+    series: [
+      SENTAI('Gridman the Hyper Agent', 1993, { label: 'Gridman', premise: 'Three teenagers who build their own computer game meet Gridman, a hero from the digital world, and help him stop a lonely classmate who creates monsters to destroy the computers around the city.' }),
+      SENTAI('SSSS.Gridman', 2018, { premise: 'An anime: a high-schooler with amnesia finds that he can merge with Gridman through an old computer, to fight the monsters that wreck his town every night.' }),
+      SENTAI('SSSS.Dynazenon', 2021, { premise: 'An anime set in the same universe: a boy, a girl from his school and a stranger who calls himself a "kaiju user" pilot the giant robot Dynazenon against kaiju.' }),
+      MOVIE('Gridman Universe', 2023, { premise: 'The anime film that brings the Gridman and Dynazenon casts together, when their worlds begin to collide.' }),
+    ],
+  },
+  {
+    id: 'ishinomori', name: 'Ishinomori classics', years: '1972–2014',
+    intro: `Shotaro Ishinomori, the creator of Kamen Rider, made several other heroes for Toei in the early '70s.
+      The best loved is Kikaider, an android whose imperfect conscience makes him a hero.`,
+    series: [
+      SENTAI('Android Kikaider', 1972, { label: 'Kikaider', premise: 'Jiro, an android with an incomplete conscience circuit, fights the evil organisation Dark, struggling against the control signal of its leader\'s flute.' }),
+      SENTAI('Kikaider 01', 1973, { premise: 'Kikaider\'s "older brother" Ichiro awakens to fight the organisation Shadow, with Jiro returning to help.' }),
+      SENTAI('Inazuman', 1973, { premise: 'A young man with psychic powers grows into the lightning hero Inazuman to fight the Neo-Human Empire, which wants to rule over ordinary people.' }),
+      SENTAI('Robot Detective', 1973, { label: 'Robot Detective K', premise: 'K, a robot built to fight crime, works with the police against a secret organisation that rents out robots to criminals.' }),
+      MOVIE('Kikaider Reboot', 2014, { premise: 'A modern film remake: an android built by a murdered scientist protects the scientist\'s children from a powerful corporation.' }),
+    ],
+  },
+  {
+    id: 'west', name: 'Localized versions', years: '1994',
+    intro: `Like Power Rangers, Gridman was remade in America with new actors, re-using its suit and monster footage.`,
+    series: [
+      SENTAI('Superhuman Samurai Syber-Squad', 1994, { premise: 'A high-school garage-band guitarist is zapped into his computer and becomes Servo to fight the digital monsters of the evil Kilokahn. Built from Gridman.' }),
+    ],
+  },
+];
+
+const GARO_ERAS = [
+  {
+    id: 'kouga', name: 'Kouga Saejima', years: '2005–2011',
+    intro: `Keita Amemiya, a designer and director known for his dark fantasy creatures, created Garo in 2005 as a
+      late-night show for older viewers. Makai Knights in golden armour hunt Horrors, demons that feed on human darkness
+      and possess people who give in to it.`,
+    series: [
+      SENTAI('Garo', 2005, { search: 'GARO', premise: 'Kouga Saejima, heir to the golden armour of Garo, hunts Horrors in secret, until he saves a young woman who has been tainted by one.' }),
+      MOVIE('Garo: Red Requiem', 2010, { premise: 'A 3D film: Kouga follows a powerful Horror, and a group of Makai Priests, to a city under its spell.' }),
+      SENTAI('Garo: Makai Senki', 2011, { premise: 'Kouga returns, cursed with a mark that is slowly killing him, as a secret plot against the Makai Order emerges.' }),
+    ],
+  },
+  {
+    id: 'new', name: 'New knights', years: '2013–2024',
+    intro: `From 2013 the golden armour passed to new heroes, with spin-offs about Kouga's rival Zero and stories
+      set in new cities and eras.`,
+    series: [
+      SENTAI('Garo: Yami o Terasu Mono', 2013, { search: 'Yami wo Terasu Mono', premise: 'A new Garo, Ryuga Dogai, arrives in a city where the armour\'s gold has been stripped away, and has to win back its light.' }),
+      SENTAI('Garo: Makai no Hana', 2014, { premise: 'Kouga\'s son Raiga, the new Garo, protects a mysterious girl who holds the key to sealing away a powerful Horror.' }),
+      SENTAI('Zero: Black Blood', 2014, { premise: 'Kouga\'s rival Rei Suzumura, the Silver Knight Zero, hunts Horrors who have built a society of their own among humans.' }),
+      SENTAI('Garo: Gold Storm Sho', 2015, { search: 'Goldstorm', premise: 'Ryuga returns, facing a powerful enemy who has the Makai Order\'s secrets.' }),
+      SENTAI('Zero: Dragon Blood', 2017, { premise: 'Rei takes a girl with mysterious powers under his protection, on a journey to find a legendary dragon.' }),
+      SENTAI('Garo: Versus Road', 2020, { premise: 'A virtual-reality game drags 100 players into a fight to the death, where the winner may claim the golden armour.' }),
+      SENTAI('Garo: Hagane o Tsugu Mono', 2024, { premise: 'A new chapter in the Garo legend, about a young man who inherits a Makai Knight\'s steel armour.' }),
+    ],
+  },
+  {
+    id: 'anime', name: 'Anime', years: '2014–2017',
+    intro: `Studio MAPPA turned Garo into anime, each series with a new Garo in a new world: medieval Europe,
+      Heian-era Japan and a modern metropolis.`,
+    series: [
+      SENTAI('Garo: The Animation', 2014, { premise: 'In a medieval kingdom where Makai Knights are hunted as witches, a boy born to a condemned woman inherits the golden armour.' }),
+      SENTAI('Garo: Crimson Moon', 2015, { premise: 'In Heian-era Kyoto, a young Garo who can\'t summon his armour on his own fights Horrors alongside a female Makai Alchemist.' }),
+      SENTAI('Garo: Vanishing Line', 2017, { premise: 'In the modern city of Russell City, the muscled Garo Sword and a girl searching for her brother chase a secret behind a mysterious word, "El Dorado".' }),
+    ],
+  },
+];
+
+const RED_ERAS = [
+  {
+    id: 'red', name: 'Project R.E.D.', years: '2026–now',
+    intro: `When No.1 Sentai Gozyuger finished in February 2026, Super Sentai went on a break after 50 years, and
+      Toei filled its Sunday-morning Super Hero Time slot with a new line: Project R.E.D. ("Records of Extraordinary
+      Dimensions"), credited like Super Sentai to Saburo Yatsude. Each series runs for half a year, and they're all
+      connected: red-suited heroes in a shared multiverse. A third series is due in 2027.`,
+    series: [
+      SENTAI('Super Space Sheriff Gavan Infinity', 2026, { label: 'Gavan Infinity', premise: 'Reiji Doki, an officer of the Galaxy Federal Police, travels the multiverse with a researcher and an AI partner to stop criminals who misuse Emorgears, living creatures that amplify emotions. A reimagining of 1982\'s Space Sheriff Gavan.' }),
+      MOVIE('Super Space Sheriff Gavan Infinity: The Day the Sun Cried', 2026, { label: 'Gavan Infinity: The Day the Sun Cried', search: 'The Day the Sun Cried', premise: 'Gavan Infinity\'s film, released in July 2026 on a double bill with Kamen Rider Zeztz.' }),
+      MOVIE('Super Space Sheriff Gavan Infinity vs. Raiya', 2026, { label: 'Gavan Infinity vs. Raiya', search: 'Gavan Infinity VS Raiya', premise: 'A V-Cinema follow-up to Gavan Infinity, in selected cinemas from December 11, 2026, then on DVD and Blu-ray.' }),
+      SENTAI('Kakusei Hunter Omegahorn', 2026, { label: 'Hunter Omegahorn', search: 'Omegahorn', premise: 'The second series, from July 2026: Hunters who fight alongside summoned beasts called Kakuzyu, continuing the multiverse story that began in Gavan Infinity.' }),
+    ],
+  },
+];
+
 // The franchises on the History tab
 const FRANCHISES = [
   { id: 'rider', name: 'Kamen Rider', since: 1971, eras: RIDER_ERAS,
@@ -204,8 +453,23 @@ const FRANCHISES = [
   { id: 'sentai', name: 'Super Sentai', since: 1975, eras: SENTAI_ERAS,
     intro: `Five (or more) colour-coded heroes, a giant combining robot and a new team every year since 1975, and
       the source of Power Rangers.` },
+  { id: 'red', name: 'Project R.E.D.', since: 2026, eras: RED_ERAS,
+    intro: `Toei's newest line of heroes, which took over from Super Sentai in 2026: half-year series about
+      red-suited heroes, all set in one shared multiverse, starting with a reimagined Space Sheriff Gavan.` },
   { id: 'ultra', name: 'Ultraman', since: 1966, eras: ULTRA_ERAS,
     intro: `Giant heroes from space who protect Earth from giant monsters, from 1966's Ultraman to today.` },
+  { id: 'godzilla', name: 'Godzilla', since: 1954, eras: GODZILLA_ERAS,
+    intro: `The King of the Monsters: Toho's giant monster films, from the 1954 original that started tokusatsu to the
+      Oscar-winning Godzilla Minus One and Hollywood's MonsterVerse. These are mostly films rather than TV series.` },
+  { id: 'metal', name: 'Metal Heroes', since: 1982, eras: METAL_ERAS,
+    intro: `Toei's armoured heroes, from the chrome-suited Space Sheriffs to ninja, robot cops and insect warriors.
+      They took Kamen Rider's place on TV through the '80s and '90s, and were the source of VR Troopers and Beetleborgs.` },
+  { id: 'gridman', name: 'Gridman & more', since: 1972, eras: GRIDMAN_ERAS,
+    intro: `Gridman, Tsuburaya's hero inside the computer and its acclaimed anime revival, plus Kikaider and the other
+      classic heroes from Kamen Rider's creator.` },
+  { id: 'garo', name: 'Garo', since: 2005, eras: GARO_ERAS,
+    intro: `Dark fantasy for grown-ups: golden-armoured Makai Knights hunting demons called Horrors, with striking
+      creature design, from 2005 to today. Some series are violent, and they're made for older viewers.` },
 ];
 const HISTORY_ERAS = RIDER_ERAS;   // (older code)
 
@@ -230,9 +494,18 @@ async function historyLookup(eras) {
           backdrop: show?.backdrop_path || '', overview: d.overview || '', name: show?.name || show?.title || s.name };
         return;
       }
-      let r = await tmdb('/search/tv', { query: s.name, first_air_date_year: s.year }).catch(() => null);
+      if (s.type === 'movie') {                         // a film: look it up among films, by its release year
+        let r = await tmdb('/search/movie', { query: s.search || s.name, primary_release_year: s.year }).catch(() => null);
+        if (!r?.results?.length) r = await tmdb('/search/movie', { query: s.search || s.name, year: s.year }).catch(() => null);
+        const res = r?.results || [], want = histNorm(s.search || s.name), inYear = x => (x.release_date || '').startsWith(String(s.year));
+        // (the exact title from that year first: "Space Sheriff Gavan: The Movie", not another 2012 Gavan film)
+        const hit = res.find(x => inYear(x) && histNorm(x.title) === want) || res.find(x => histNorm(x.title) === want) || res.find(inYear) || res[0];
+        if (hit) state.cache.history[histKey(s)] = { id: hit.id, poster: hit.poster_path || '', backdrop: hit.backdrop_path || '', overview: hit.overview || '', name: hit.title };
+        return;
+      }
+      let r = await tmdb('/search/tv', { query: s.search || s.name, first_air_date_year: s.year }).catch(() => null);
       if (!r?.results?.length) {                                 // (TMDB's date can be a year off: try without it)
-        r = await tmdb('/search/tv', { query: s.name }).catch(() => null);
+        r = await tmdb('/search/tv', { query: s.search || s.name }).catch(() => null);
         if (r?.results) r.results = r.results.filter(x => histNorm(x.name) === histNorm(s.name)
           && Math.abs(+(x.first_air_date || '0').slice(0, 4) - s.year) <= 1);
       }
@@ -279,11 +552,12 @@ async function renderHistory() {
   const fr = FRANCHISES.find(f => f.id === fid) || FRANCHISES[0];
   view.innerHTML = `<div class="hist-hero"><div class="hist-collage"></div>
       <div class="hist-hero-text">
-        <div class="hist-kicker">Tokusatsu · since 1966</div>
+        <div class="hist-kicker">Tokusatsu · since 1954</div>
         <h1>The story of tokusatsu</h1>
         <p>Tokusatsu ("special filming") is Japan's live-action special-effects TV: masked heroes, colour-coded teams
         and giants fighting monsters. Its three biggest franchises, Kamen Rider, Super Sentai and Ultraman, have each
-        run for decades with a new series almost every year. Pick one to see how it all fits together.</p>
+        run for decades with a new series almost every year, alongside Toei's new Project R.E.D., Godzilla's films,
+        the Metal Heroes, Gridman, Garo and more. Pick one to see how it all fits together.</p>
       </div></div>
     <div class="tabs hist-tabs">${FRANCHISES.map(f => `<button class="btn" data-hist-fr="${f.id}" aria-pressed="${f.id === fr.id}">${esc(f.name)} <small>${f.since}–</small></button>`).join('')}</div>
     <p class="hist-fr-intro">${esc(fr.intro.replace(/\s+/g, ' '))}</p>
