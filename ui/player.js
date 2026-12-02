@@ -258,10 +258,11 @@ async function saveWatchData(p, position) {
   const dur = p.duration || 0;
   if (!dur) return;
   const done = position >= dur * 0.9;
-  const resumable = position >= Math.max(30, dur * 0.05);
+  const resumable = position >= 10;     // (anything you've started goes into Continue Watching, like Netflix)
   const data = { LastPlayedDate: new Date().toISOString() };
   if (done) Object.assign(data, { Played: true, PlaybackPositionTicks: 0, PlayCount: (p.item.UserData?.PlayCount || 0) + (p.countedPlay ? 0 : 1) });
-  else data.PlaybackPositionTicks = resumable ? Math.floor(position * TICKS) : 0;
+  else if (resumable) data.PlaybackPositionTicks = Math.floor(position * TICKS);
+  else if (!p.startAt) data.PlaybackPositionTicks = 0;   // (opened and closed again straight away: keep the place you had)
   if (done) p.countedPlay = true;
   try {
     const userId = await jfUserId();
