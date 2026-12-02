@@ -429,8 +429,14 @@ function renderProgress() {
 }
 
 // One loop while the player is open: progress bar, subtitles, periodic reports
+let lastClock = -1;
 function tick() {
   if (!playerOpen()) return;
+  // The video's clock is moving, so it isn't loading any more. (After a skip, the laptop's WebKit
+  // often never says "playing" again, which left the loading circle up over a playing video.)
+  const c = video.currentTime;
+  if (c > lastClock && c - lastClock < 1 && lastClock >= 0 && video.readyState >= 2 && !video.paused && !video.seeking) spinner(false);
+  lastClock = c;
   renderProgress();
   renderSubs();
   if (playing?.item && !video.paused && Date.now() - playing.lastReport > 10000) report('Progress');
@@ -547,6 +553,8 @@ video.addEventListener('pause', () => { setIcon('play', 'play'); wakeUi(); if (p
 video.addEventListener('waiting', () => spinner(true));
 video.addEventListener('playing', () => { spinner(false); showMsg(''); });
 video.addEventListener('canplay', () => spinner(false));
+// (skipped while paused: once it has jumped there, there's nothing to wait for)
+video.addEventListener('seeked', () => { if (video.paused && video.readyState >= 1) spinner(false); });
 video.addEventListener('ended', () => {
   if (!playing) return;
   if (state.prefs.autoplayNext && playing.queue[playing.qIndex + 1]) playNext();
